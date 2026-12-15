@@ -780,13 +780,13 @@ function nearestFoe(o, range){
   return best;
 }
 function fire(src, tgt, dmg, color, heavy){
-  src.ang = Math.atan2(tgt.y-src.y, tgt.x-src.x);
+  src.ang = Math.atan2(tgt.y-src.y, tgt.x-src.x); src.shotT = G.t; tgt.hitT = G.t;
   const fly = !!((ET[tgt.k] || UT[tgt.k] || {}).fly) && !tgt.landed, aaSrc = src.k === 'aa' || src.k === 'heli';
-  const hit = rnd() < (fly ? (aaSrc ? .85 : .3) : heavy ? .9 : .82);
+  const hit = rnd() < (fly ? (aaSrc ? .85 : .3) : heavy ? .9 : tgt.prone ? .55 : .82);
   const ox = hit ? 0 : (rnd()-.5)*10, oy = hit ? 0 : (rnd()-.5)*10;
   G.tr.push({x1:src.x, y1:src.y, x2:tgt.x+ox, y2:tgt.y+oy, life:1, c:color, w:heavy?3:1.4});
   if (!hit) return;
-  tgt.hp -= tgt.gar ? dmg*.25 : dmg;
+  tgt.hp -= tgt.gar ? dmg*.25 : tgt.prone && !heavy ? dmg*.7 : dmg;
   if (heavy){
     G.fx.push({x:tgt.x, y:tgt.y, life:1, r:14});
     for (const e of G.foes) if (e !== tgt && dist(e,tgt) < 10) e.hp -= dmg*.5;
@@ -804,7 +804,9 @@ function moveCmd(dt){
   if (k.a || k.arrowleft) dx--; if (k.d || k.arrowright) dx++;
   if (dx || dy){ u.tx = null; const l = Math.hypot(dx,dy); step(u, u.x+dx/l*100, u.y+dy/l*100, UT.cmd.spd*dt); }
 }
+const INF = {cmd:1, mil:1, ally:1, raider:1, soldier:1};
 function unitAI(u, dt){
+  u.prone = INF[u.k] && u.tx == null && !u.gar && G.t - (u.hitT ?? -99) < 4;
   const t = UT[u.k]; u.cd -= dt;
   if (u.k === 'car') return carrierAI(u, dt);
   if (u.k === 'dronA') return kamikaze(u, dt);
@@ -898,8 +900,8 @@ function foeAI(e, dt){
   if (!tgt) tgt = G.hq;
   if (!tgt) return;
   const d = dist(e, tgt) - (tgt.r || 0);
-  if (d > t.range*.85) step(e, tgt.x, tgt.y, t.spd*dt);
-  else e.ang = Math.atan2(tgt.y-e.y, tgt.x-e.x);
+  if (d > t.range*.85){ step(e, tgt.x, tgt.y, t.spd*dt); e.prone = false; }
+  else { e.ang = Math.atan2(tgt.y-e.y, tgt.x-e.x); e.prone = INF[e.k] && G.t - (e.hitT ?? -99) < 4; }
   if (d <= t.range && e.cd <= 0){
     e.cd = t.cd*(.85 + rnd()*.3);
     fire(e, tgt, t.dmg, e.k==='apc' ? '#ff9a7a' : '#ff6a5a', e.k==='apc');
@@ -1810,28 +1812,46 @@ const PAL3 = {
 const PM = {};
 const pmat = c => PM[c] || (PM[c] = new THREE.MeshStandardMaterial({color:c, roughness:.9, side:THREE.DoubleSide}));
 function makePerson(k){
-  const p = PAL3[k], g = new THREE.Group(), S = 1.8, legs = [], arms = [], skin = pmat(0xd6ad86);
+  const p = PAL3[k], S = 1.8, armed = !!p.helm, skin = pmat(0xd6ad86), boot = pmat(0x1e1c1a), dark = pmat(0x1c1c1a);
+  const g = new THREE.Group(), J = {};
+  const seg = (parent, len, w, d, mat, x, y, z) => { const j = new THREE.Group(); j.position.set(x||0, y||0, z||0); j.add(P(G3.box, mat, w*S, d*S, len*S, 0, 0, -len*S/2)); parent.add(j); return j; };
+  // 골반: 몸 전체의 회전축 (엎드리기)
+  J.pel = new THREE.Group(); J.pel.position.z = .92*S; g.add(J.pel);
+  J.pel.add(P(G3.box, pmat(p.pants), .24*S, .36*S, .16*S, 0, 0, 0));
   for (const s of [-1,1]){
-    const hip = new THREE.Group(); hip.position.set(0, s*.11*S, .88*S);
-    hip.add(P(G3.box, pmat(p.pants), .17*S, .16*S, .78*S, 0, 0, -.38*S)); hip.add(P(G3.box, pmat(0x1e1c1a), .26*S, .17*S, .1*S, .05*S, 0, -.82*S)); g.add(hip); legs.push(hip);
-    const sh = new THREE.Group(); sh.position.set(0, s*.29*S, 1.42*S);
-    sh.add(P(G3.box, pmat(p.body), .12*S, .11*S, .56*S, 0, 0, -.26*S)); sh.add(P(G3.sph, skin, .055*S, .055*S, .055*S, 0, 0, -.56*S)); g.add(sh); arms.push(sh);
+    const th = seg(J.pel, .44, .16, .15, pmat(p.pants), 0, s*.1*S, -.04*S);
+    const sh = seg(th, .44, .13, .13, pmat(p.pants), 0, 0, -.44*S);
+    sh.add(P(G3.box, boot, .26*S, .14*S, .09*S, .06*S, 0, -.47*S));
+    J[s < 0 ? 'thL' : 'thR'] = th; J[s < 0 ? 'shL' : 'shR'] = sh;
   }
-  g.add(P(G3.box, pmat(p.body), .28*S, .44*S, .6*S, 0, 0, 1.18*S));
-  if (p.vest) g.add(P(G3.box, pmat(p.vest), .34*S, .46*S, .4*S, 0, 0, 1.24*S));
-  g.add(P(G3.sph, skin, .13*S, .12*S, .14*S, 0, 0, 1.64*S));
-  if (p.helm){
-    g.add(P(G3.hem, pmat(p.helm), .17*S, .17*S, .16*S, 0, 0, 1.67*S));
-    const gun = new THREE.Group(); gun.position.set(.28*S, -.1*S, 1.3*S);
-    gun.add(P(G3.box, pmat(0x1c1c1a), .75*S, .05*S, .07*S, .1*S, 0, 0)); gun.add(P(G3.box, pmat(0x1c1c1a), .08*S, .05*S, .18*S, .12*S, 0, -.1*S)); gun.add(P(G3.box, pmat(0x4a3a28), .22*S, .06*S, .12*S, -.3*S, 0, -.03*S));
-    g.add(gun); g.add(P(G3.box, pmat(p.vest || p.body), .2*S, .34*S, .38*S, -.25*S, 0, 1.25*S));   // 배낭
+  // 상체
+  J.tor = new THREE.Group(); J.tor.position.z = .06*S; J.pel.add(J.tor);
+  J.tor.add(P(G3.box, pmat(p.body), .26*S, .42*S, .5*S, 0, 0, .26*S));
+  if (p.vest){ J.tor.add(P(G3.box, pmat(p.vest), .33*S, .44*S, .34*S, 0, 0, .3*S)); for (const y of [-.1, 0, .1]) J.tor.add(P(G3.box, pmat(p.vest), .08*S, .07*S, .1*S, .18*S, y*S, .22*S)); }
+  J.head = new THREE.Group(); J.head.position.z = .56*S; J.tor.add(J.head);
+  J.head.add(P(G3.box, skin, .08*S, .08*S, .07*S, 0, 0, .03*S));
+  J.head.add(P(G3.sph, skin, .12*S, .11*S, .13*S, 0, 0, .17*S));
+  if (armed){ J.head.add(P(G3.hem, pmat(p.helm), .16*S, .155*S, .15*S, -.01*S, 0, .2*S)); J.head.add(P(G3.box, pmat(p.helm), .02*S, .3*S, .03*S, .13*S, 0, .2*S)); }
+  else J.head.add(P(G3.sph, pmat(0x2a2420), .125*S, .115*S, .08*S, -.01*S, 0, .25*S));
+  for (const s of [-1,1]){
+    const ua = seg(J.tor, .3, .1, .1, pmat(p.body), 0, s*.27*S, .46*S);
+    const fa = seg(ua, .28, .085, .085, pmat(p.body), 0, 0, -.3*S);
+    fa.add(P(G3.sph, skin, .05*S, .05*S, .05*S, 0, 0, -.3*S));
+    J[s < 0 ? 'uaL' : 'uaR'] = ua; J[s < 0 ? 'faL' : 'faR'] = fa;
+  }
+  if (armed){
+    J.tor.add(P(G3.box, pmat(p.vest || p.body), .18*S, .32*S, .34*S, -.22*S, 0, .3*S));   // 배낭
+    // 소총: 총몸 기준 +x 방향
+    J.gun = new THREE.Group(); J.tor.add(J.gun);
+    J.gun.add(P(G3.box, dark, .52*S, .045*S, .07*S, .1*S, 0, 0)); J.gun.add(P(G3.box, dark, .3*S, .025*S, .025*S, .5*S, 0, .01*S));
+    J.gun.add(P(G3.box, dark, .06*S, .04*S, .16*S, .12*S, 0, -.1*S)); J.gun.add(P(G3.box, pmat(0x4a3a28), .2*S, .05*S, .1*S, -.24*S, 0, -.02*S));
+    J.gun.add(P(G3.box, dark, .1*S, .03*S, .04*S, .08*S, 0, .06*S));
   } else {
-    g.add(P(G3.sph, pmat(0x2a2420), .135*S, .125*S, .09*S, -.01*S, 0, 1.72*S));   // 머리카락
-    g.userData.bag = P(G3.box, pmat(0x8a6a3a), .34*S, .48*S, .3*S, .32*S, 0, 1.12*S); g.add(g.userData.bag);
-    g.add(P(G3.box, pmat(0x5a4a32), .2*S, .34*S, .4*S, -.22*S, 0, 1.22*S));
+    g.userData.bag = P(G3.box, pmat(0x8a6a3a), .3*S, .44*S, .28*S, .3*S, 0, .1*S); J.tor.add(g.userData.bag);
+    J.tor.add(P(G3.box, pmat(0x5a4a32), .18*S, .32*S, .36*S, -.21*S, 0, .3*S));
   }
   g.add(shadowBlob(.45*S, .45*S));
-  g.userData.legs = legs; g.userData.arms = arms;
+  g.userData.J = J; g.userData.armed = armed; g.userData.cur = {}; g.userData.S = S;
   return g;
 }
 /* --- 기지 건물 --- */
@@ -1987,7 +2007,7 @@ function makeBase(b){
 function makeRescue(){
   const g = new THREE.Group();
   g.add(P(G3.cylZ, R3.mats.dark, .05, .05, 3, 0, 0, 1.5)); g.userData.flare = P(G3.sph, R3.mats.flare, .35, .35, .35, 0, 0, 3.1); g.add(g.userData.flare);
-  for (let i = 0; i < 3; i++){ const p = makePerson('refu'); p.position.set(Math.cos(i*2.1)*2.5, Math.sin(i*2.1)*2.5, 0); p.rotation.z = i*2.1 + Math.PI; g.add(p); }
+  for (let i = 0; i < 3; i++){ const p = makePerson('refu'); p.position.set(Math.cos(i*2.1)*2.5, Math.sin(i*2.1)*2.5, 0); p.rotation.z = i*2.1 + Math.PI; poseP(p, {snap:true, armed:false}); g.add(p); }
   return g;
 }
 /* --- 다연장로켓·헬기·드론·장비 상자 --- */
@@ -2132,19 +2152,15 @@ function sync3D(){
       if (!u.landed){ m.userData.rot.rotation.z += .9; m.userData.tr.rotation.y += 1.3; } m.userData.shadow.scale.set(3.4 - A.position.z*.06, 1.6 - A.position.z*.03, 1); continue; }
     if (u.k === 'dronR' || u.k === 'dronA'){ const m = obj('u'+u.id, () => { const d = makeDrone(u.k === 'dronA' ? 'kami' : 'own'); d.scale.setScalar(2.2); return d; }); m.position.set(u.x, u.y, 0); m.rotation.z = u.ang; m.userData.air.position.z = (u.k === 'dronA' ? 3.5 : 7) + Math.sin(R3.t*4 + u.id)*.2; continue; }
     const m = obj('u'+u.id, () => makePerson(u.k));
-    const moving = m.userData.px !== undefined && Math.hypot(u.x - m.userData.px, u.y - m.userData.py) > .005;
-    m.userData.ph = (m.userData.ph || 0) + (moving ? .22 : 0); m.userData.px = u.x; m.userData.py = u.y;
     m.position.set(u.x, u.y, 0); m.rotation.z = u.ang;
-    poseP(m, moving, UT[u.k].dmg > 0, u.bag);
+    personState(m, u, u.x, u.y, UT[u.k].dmg > 0);
   }
   for (const e of G.foes){
     if (!e.vis) continue;
     if (e.k === 'edrone'){ const m = obj('e'+e.id, () => { const d = makeDrone('enemy'); d.scale.setScalar(2.2); return d; }); m.position.set(e.x, e.y, 0); m.rotation.z = e.ang; m.userData.air.position.z = e.tgt ? Math.min(4.5, Math.max(.5, (dist(e, e.tgt) - e.tgt.r)/10)) : 4.5; continue; }
     if (e.k === 'apc'){ const m = obj('e'+e.id, makeAPC); m.position.set(e.x, e.y, 0); m.rotation.z = e.ang; continue; }
     const m = obj('e'+e.id, () => makePerson(e.k === 'soldier' ? 'foeS' : 'foe'));
-    const moving = m.userData.px !== undefined && Math.hypot(e.x - m.userData.px, e.y - m.userData.py) > .005;
-    m.userData.ph = (m.userData.ph || 0) + (moving ? .24 : 0); m.userData.px = e.x; m.userData.py = e.y;
-    m.position.set(e.x, e.y, 0); m.rotation.z = e.ang; poseP(m, moving, true);
+    m.position.set(e.x, e.y, 0); m.rotation.z = e.ang; personState(m, e, e.x, e.y, true);
   }
   for (const b of G.blds){
     const m = obj('b'+b.id, () => makeBuilding(b.k, b)); m.position.set(b.x, b.y, 0);
@@ -2182,12 +2198,57 @@ function sync3D(){
   updateFogTex();
 }
 function puff(x, y, z){ if ((R3.puffs || (R3.puffs = [])).length < 80) R3.puffs.push({x, y, z, s:1.2 + rnd(), life:1}); }
-function poseP(m, moving, armed, bag){
-  const s = Math.sin(m.userData.ph)*.65*(moving ? 1 : 0), L = m.userData.legs, A = m.userData.arms;
-  L[0].rotation.y = s; L[1].rotation.y = -s;
-  if (armed && !moving){ A[0].rotation.y = -1.35; A[1].rotation.y = -1.2; A[1].rotation.x = .45; }
-  else { A[0].rotation.y = -s*.8; A[1].rotation.y = s*.8; A[1].rotation.x = 0; }
-  if (m.userData.bag) m.userData.bag.visible = !!bag;
+// 자세별 관절 각도. y축 음수 = 앞으로 들기, 정강이 양수 = 무릎 굽힘, 아래팔 음수 = 팔꿈치 굽힘
+function poseP(m, o){
+  const J = m.userData.J, S = m.userData.S, ph = m.userData.ph || 0, sw = Math.sin(ph), cw = Math.cos(ph), T = {};
+  let pz = .92, pitch = 0, lean = 0, gun = null;
+  if (o.prone){            // 엎드려 쏴
+    pz = .2; pitch = Math.PI/2 - .06; lean = -.12;
+    T.thL = .08; T.thR = -.08; T.shL = .05; T.shR = .15;
+    T.uaL = -2.7; T.uaR = -2.45; T.faL = -.35; T.faR = -.9; T.headY = -1.2;
+    gun = {x:.34, y:-.06, z:.62, ry:-Math.PI/2 + .04, rx:0};
+  } else if (o.aim && o.kneel){   // 무릎 쏴
+    pz = .58; lean = .12;
+    T.thL = -1.45; T.shL = 1.5; T.thR = .35; T.shR = 1.9;
+    T.uaL = -1.45; T.faL = -.35; T.uaR = -.95; T.faR = -1.3; T.headY = -.1;
+    gun = {x:.34, y:-.08, z:.43, ry:.02, rx:0};
+  } else if (o.aim){       // 서서 쏴
+    T.thL = -.18; T.thR = .14; T.shL = .1; T.shR = .12; lean = .08;
+    T.uaL = -1.45; T.faL = -.35; T.uaR = -.95; T.faR = -1.3; T.headY = -.08;
+    gun = {x:.34, y:-.08, z:.43, ry:.02, rx:0};
+  } else if (o.run){       // 뛰기
+    const a = .95;
+    T.thL = -sw*a; T.thR = sw*a; T.shL = Math.max(0, sw)*1.5 + .2; T.shR = Math.max(0, -sw)*1.5 + .2;
+    lean = .32; pz = .9 + Math.abs(cw)*.06;
+    if (o.armed){ T.uaL = -.9 + sw*.15; T.faL = -1.3; T.uaR = -.35 - sw*.15; T.faR = -1.5; gun = {x:.3, y:.02, z:.3, ry:.45, rx:.9}; }
+    else { T.uaL = sw*.9; T.uaR = -sw*.9; T.faL = -1.3; T.faR = -1.3; }
+  } else if (o.walk){      // 걷기
+    T.thL = -sw*.5; T.thR = sw*.5; T.shL = Math.max(0, sw)*.7; T.shR = Math.max(0, -sw)*.7; pz = .92 + Math.abs(cw)*.02; lean = .04;
+    if (o.armed){ T.uaL = -.6; T.faL = -1.1; T.uaR = -.2; T.faR = -1.2; gun = {x:.3, y:.02, z:.28, ry:.5, rx:.6}; }
+    else { T.uaL = sw*.5; T.uaR = -sw*.5; T.faL = -.3; T.faR = -.3; }
+  } else {                 // 서 있기 (총은 아래로)
+    const br = Math.sin(R3.t*1.6 + (m.id || 0))*.02;
+    T.thL = 0; T.thR = 0; T.shL = 0; T.shR = 0; lean = br;
+    if (o.armed){ T.uaL = -.55; T.faL = -.9; T.uaR = -.15; T.faR = -1.1; gun = {x:.3, y:-.04, z:.25, ry:.75, rx:.25}; }
+    else { T.uaL = .05; T.uaR = .05; T.faL = -.2; T.faR = -.2; }
+  }
+  const C = m.userData.cur, k = o.snap ? 1 : .25, lerp = (key, v) => { C[key] = (C[key] ?? v) + (v - (C[key] ?? v))*k; return C[key]; };
+  for (const j of ['thL','thR','shL','shR','uaL','uaR','faL','faR']) J[j].rotation.y = lerp(j, T[j] || 0);
+  J.uaL.rotation.x = lerp('uaLx', o.armed && (o.aim || o.prone) ? .35 : o.armed ? .3 : 0);
+  J.uaR.rotation.x = lerp('uaRx', o.armed && (o.aim || o.prone) ? -.15 : 0);
+  J.pel.position.z = lerp('pz', pz)*S; J.pel.rotation.y = lerp('pitch', pitch); J.tor.rotation.y = lerp('lean', lean);
+  J.head.rotation.y = lerp('headY', T.headY || 0);
+  if (J.gun && gun){ J.gun.position.set(lerp('gx', gun.x)*S, lerp('gy', gun.y)*S, lerp('gz', gun.z)*S); J.gun.rotation.y = lerp('gry', gun.ry); J.gun.rotation.x = lerp('grx', gun.rx); }
+  if (m.userData.bag) m.userData.bag.visible = !!o.bag;
+}
+function personState(m, o, x, y, armed){
+  const d = m.userData.px !== undefined ? Math.hypot(x - m.userData.px, y - m.userData.py) : 0;
+  m.userData.px = x; m.userData.py = y;
+  const spd = d/Math.max(1, G.speed), moving = spd > .004, under = G.t - (o.hitT ?? -99) < 3;
+  const run = moving && (armed || under || o.k === 'refu' || o.k === 'scout');
+  m.userData.ph = (m.userData.ph || 0) + (moving ? (run ? .3 : .19) : 0);
+  const aim = !moving && armed && G.t - (o.shotT ?? -99) < 1.4;
+  poseP(m, {prone:!!o.prone && !moving, aim, kneel:aim && (o.id % 2 === 0 || under), run, walk:moving && !run, armed, bag:o.bag});
 }
 
 /* --- MapLibre 초기화 --- */
