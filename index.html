@@ -142,8 +142,8 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
    <button id="bDef">서울시청에서 시작</button>
   </div>
   <input id="ll" placeholder="직접 입력: 위도, 경도 (예: 35.1796, 129.0756)" inputmode="decimal">
-  <details id="kk" style="margin-top:10px"><summary style="cursor:pointer;color:var(--kh)">카카오 장소 데이터 연결 (선택)</summary>
-   <p class="note">developers.kakao.com에서 받은 <b>JavaScript 키</b>를 붙여 넣으면 실제 주유소·마트·편의점·아파트가 게임 장소가 됩니다. 키는 이 브라우저에만 저장됩니다.</p>
+  <details id="kk" style="margin-top:10px"><summary style="cursor:pointer;color:var(--kh)">카카오 키 바꾸기 (선택)</summary>
+   <p class="note">developers.kakao.com에서 받은 <b>JavaScript 키</b>를 기본 키가 이미 들어 있어 따로 넣지 않아도 됩니다. 다른 키를 쓰고 싶을 때만 붙여 넣으세요. 이 브라우저에만 저장됩니다.</p>
    <input id="kkey" placeholder="카카오 JavaScript 키" autocomplete="off" spellcheck="false">
    <div class="btns"><button id="kSave">저장</button><button id="kDel">지우기</button></div>
   </details>
@@ -161,8 +161,9 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
 /* ===== 설정 =====
    카카오맵을 쓰려면 developers.kakao.com 에서 앱을 만들고
    [JavaScript 키]를 아래에 넣은 뒤, 플랫폼 > Web 에 이 페이지를 여는 주소(예: http://localhost:8000)를 등록하세요. */
-let KAKAO_APP_KEY = '';   // 비워 두면 시작 화면에서 입력한 키(브라우저에 저장)를 씁니다
-try { KAKAO_APP_KEY = KAKAO_APP_KEY || localStorage.getItem('kakaoKey') || ''; } catch (e) {}
+const KAKAO_DEFAULT_KEY = 'a9638ce6a1a24728babca495a9e7e404';   // 카카오 JavaScript 키 (등록된 도메인에서만 동작)
+let KAKAO_APP_KEY = KAKAO_DEFAULT_KEY;
+try { KAKAO_APP_KEY = localStorage.getItem('kakaoKey') || KAKAO_DEFAULT_KEY; } catch (e) {}
 const DAY_LEN = 90;        // 실제 초 (1배속 기준 하루)
 const WIN_DAY = 20;        // 이 날을 버티면 휴전
 const GRID_DAY = 5;        // 이 날부터 전력망 붕괴
@@ -2116,10 +2117,10 @@ $('#bGeo').onclick = () => {
       () => { clearTimeout(t); fb('위치 권한이 없어 서울시청에서 시작합니다'); }, {timeout:7000, maximumAge:60000});
   } catch (e){ clearTimeout(t); fb('위치 기능을 쓸 수 없어 서울시청에서 시작합니다'); }
 };
-$('#kkey').value = KAKAO_APP_KEY;
+$('#kkey').value = KAKAO_APP_KEY === KAKAO_DEFAULT_KEY ? '' : KAKAO_APP_KEY;
 const sNoteSet = () => { $('#sNote').textContent = KAKAO_APP_KEY ? '지도: 3D 실제 지도 + 카카오 장소 데이터 (실제 주유소·마트·아파트가 게임 장소가 됩니다)' : '지도: 3D 실제 지도 (MapLibre·OpenFreeMap). WebGL이 없으면 2D 지도로 시작합니다'; };
-$('#kSave').onclick = () => { KAKAO_APP_KEY = $('#kkey').value.trim(); try { localStorage.setItem('kakaoKey', KAKAO_APP_KEY); } catch (e) {} sNoteSet(); $('#sNote').textContent += KAKAO_APP_KEY ? ' · 키 저장됨' : ''; };
-$('#kDel').onclick = () => { KAKAO_APP_KEY = ''; $('#kkey').value = ''; try { localStorage.removeItem('kakaoKey'); } catch (e) {} sNoteSet(); };
+$('#kSave').onclick = () => { const v = $('#kkey').value.trim(); KAKAO_APP_KEY = v || KAKAO_DEFAULT_KEY; try { v ? localStorage.setItem('kakaoKey', v) : localStorage.removeItem('kakaoKey'); } catch (e) {} sNoteSet(); $('#sNote').textContent += KAKAO_APP_KEY ? ' · 키 저장됨' : ''; };
+$('#kDel').onclick = () => { KAKAO_APP_KEY = KAKAO_DEFAULT_KEY; $('#kkey').value = ''; try { localStorage.removeItem('kakaoKey'); } catch (e) {} sNoteSet(); };
 sNoteSet();
 if (0) $('#sNote').textContent = KAKAO_APP_KEY ? '지도: 3D 실제 지도 + 카카오 장소 데이터 (실제 주유소·마트·아파트가 게임 장소가 됩니다)' : '지도: 3D 실제 지도 (MapLibre·OpenFreeMap). WebGL이 없으면 2D 지도로 시작합니다';
 
