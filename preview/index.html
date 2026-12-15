@@ -60,8 +60,9 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
 #log div.g{border-color:var(--ok)}
 #warn{position:fixed;z-index:650;left:50%;top:72px;transform:translateX(-50%);background:#5a0f0fe6;border:1px solid var(--bad);padding:8px 16px;border-radius:8px;font-weight:700;display:none;text-align:center;max-width:90vw}
 #hint{position:fixed;z-index:650;left:50%;bottom:16px;transform:translateX(-50%);background:var(--acc);color:#1b1208;padding:8px 14px;border-radius:8px;font-weight:700;display:none}
-.ov{position:fixed;inset:0;z-index:900;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 70% 30%,#5a2a12 0,#1b1f17 55%) }
-.ov .card{max-width:560px;width:100%}
+.ov{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:16px;padding-bottom:calc(24px + env(safe-area-inset-bottom));background:radial-gradient(circle at 70% 30%,#5a2a12 0,#1b1f17 55%) }
+.ov .card{max-width:560px;width:100%;margin:auto}
+@media (max-height:760px),(max-width:600px){.ov h1{font-size:clamp(32px,8vw,48px)} .ov ul{font-size:13.5px} .ov p{margin:6px 0}}
 .ov h1{font-family:"Black Han Sans",sans-serif;font-size:clamp(40px,9vw,64px);line-height:1.05;margin:0 0 6px;color:var(--ink)}
 .ov h1 em{font-style:normal;color:var(--acc)}
 .ov p{color:#d6d1bb;margin:8px 0}
@@ -100,7 +101,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
   <button data-spd="0" title="일시정지 (Space)">II</button>
   <button data-spd="1" class="on">1x</button>
   <button data-spd="2">2x</button>
-  <button data-spd="4">4x</button>
+  <button data-spd="4">4x</button><button data-spd="8">8x</button>
  </div>
 </header>
 
@@ -125,7 +126,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
  <button id="close" class="d3" title="병사 가까이 보기 (V)">👁</button>
 </div>
 <div id="log"></div>
-<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v11 · 12/15</div>
+<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v12 · 12/15</div>
 <div id="warn"></div>
 <div id="hint"></div>
 
@@ -136,6 +137,12 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
   <p>새벽, 전쟁이 터졌다. 통신은 끊겼고 거리는 비었다. 지금 서 있는 그 자리에서 시민들을 모아 기지를 세우고 살아남아라.</p>
   <div class="btns" id="modes"><button data-mode="endless" class="on">무한 모드 · 반경 1.5km 패권</button><button data-mode="classic">20일 생존 모드</button></div>
   <p class="note" id="modeNote">끝없이 강해지는 습격을 버티며, 반경 1.5km 안의 생존자 기지 6곳을 모두 동맹으로 만들거나 굴복시키면 승리.</p>
+  <div class="btns">
+   <button class="pri" id="bGeo">내 위치에서 시작</button>
+   <button id="bDef">서울시청에서 시작</button>
+  </div>
+  <input id="ll" placeholder="직접 입력: 위도, 경도 (예: 35.1796, 129.0756)" inputmode="decimal">
+  <details open id="howto" style="margin-top:8px"><summary style="cursor:pointer;color:var(--kh)">게임 방법</summary>
   <ul>
    <li>시민에게 정수·농사·건설·민방위 역할을 맡긴다</li>
    <li>5일차부터 전력망이 끊긴다. 발전기와 휘발유를 준비하라</li>
@@ -145,22 +152,19 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
    <li>지도 곳곳의 다연장로켓·헬기·중기관총·드론을 찾아 회수하고, 아파트에 갇힌 시민을 구출하라</li>
    <li>가끔 장교·농부·엔지니어 같은 레어 시민이 합류한다. 새로 온 사람 중엔 간첩이 섞여 있다</li>
   </ul>
-  <div class="btns">
-   <button class="pri" id="bGeo">내 위치에서 시작</button>
-   <button id="bDef">서울시청에서 시작</button>
-  </div>
-  <input id="ll" placeholder="직접 입력: 위도, 경도 (예: 35.1796, 129.0756)" inputmode="decimal">
+  </details>
   <details id="kk" style="margin-top:10px"><summary style="cursor:pointer;color:var(--kh)">카카오 키 바꾸기 (선택)</summary>
    <p class="note">developers.kakao.com에서 받은 <b>JavaScript 키</b>를 기본 키가 이미 들어 있어 따로 넣지 않아도 됩니다. 다른 키를 쓰고 싶을 때만 붙여 넣으세요. 이 브라우저에만 저장됩니다.</p>
    <input id="kkey" placeholder="카카오 JavaScript 키" autocomplete="off" spellcheck="false">
    <div class="btns"><button id="kSave">저장</button><button id="kDel">지우기</button></div>
   </details>
-  <p class="note" style="color:#ffd24d">버전: 미리보기 v11 · 12/15</p>
+  <p class="note" style="color:#ffd24d">버전: 미리보기 v12 · 12/15</p>
   <p class="note" id="sNote">지도: OpenStreetMap (카카오 키를 넣으면 카카오맵으로 전환)</p>
  </div>
 </div>
 
 <aside id="pick" class="hide"><h3>기지로 삼을 건물을 고르세요</h3><small class="note">주변의 실제 건물을 본부로 씁니다. 건물 모양과 높이가 그대로 기지가 되고, 종류마다 장점이 다릅니다. 지도 위 번호를 눌러도 됩니다.</small><div id="pickList"></div><div class="btns"><button id="pickHere">지금 서 있는 곳에 기본 본부 세우기</button></div></aside>
+<script>if (matchMedia('(max-width:600px),(max-height:760px)').matches) document.getElementById('howto').open = false;</script>
 <div id="end" class="ov hide"><div class="card" id="endCard"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -4483,7 +4487,7 @@ window.SkeletonClone = clone;
 const KAKAO_DEFAULT_KEY = 'a9638ce6a1a24728babca495a9e7e404';   // 카카오 JavaScript 키 (등록된 도메인에서만 동작)
 let KAKAO_APP_KEY = KAKAO_DEFAULT_KEY;
 try { KAKAO_APP_KEY = localStorage.getItem('kakaoKey') || KAKAO_DEFAULT_KEY; } catch (e) {}
-const DAY_LEN = 90;        // 실제 초 (1배속 기준 하루)
+const DAY_LEN = 3600;      // 실제 초 (1배속 기준 하루 = 1시간)
 const WIN_DAY = 20;        // 이 날을 버티면 휴전
 const GRID_DAY = 5;        // 이 날부터 전력망 붕괴
 const DEF = {lat:37.5663, lng:126.9779};
@@ -4921,7 +4925,7 @@ function warn(msg){ const w = $('#warn'); w.textContent = msg; w.style.display =
 
 /* ===== 시뮬레이션 ===== */
 function update(dt){
-  G.t += dt; NAV_BUDGET = 4;
+  G.t += dt; NAV_BUDGET = 4; wxTick(dt);
   if (!NAV.ready && D3 && R3.ready && R3.map && G.t > (NAV.tryT ?? 0)){ NAV.tryT = G.t + 3; try { if (!MP.tiles || (R3.map.loaded() && R3.map.areTilesLoaded())) buildNav(); } catch (e) { console.warn(e); } }
   const day = 1 + Math.floor(G.t/DAY_LEN), frac = (G.t % DAY_LEN)/DAY_LEN;
   if (day !== G.lastDay){ G.lastDay = day; dawn(day); if (G.over) return; }
@@ -5155,7 +5159,7 @@ function unitAI(u, dt){
   if (u.k === 'heli' && u.landed) return;
   if (t.dmg && u.cd <= 0){
     const inf = (u.k === 'mil' || u.k === 'ally' || u.k === 'cmd') && has('officer');
-    const range = t.range + (u.k==='tank' ? (u.lvl-1)*10 : 0) + (u.gar ? 15 : 0) + (inf ? 5 : 0);
+    const range = (t.range + (u.k==='tank' ? (u.lvl-1)*10 : 0) + (u.gar ? 15 : 0) + (inf ? 5 : 0))*wxRange();
     const gb = u.gar ? G.blds.find(b => b.id === u.gar) : null;
     const f = gb ? foeInArc(gb, range) : nearestFoe(u, range);
     if (f){
@@ -5223,7 +5227,7 @@ function foeAI(e, dt){
   const d = dist(e, tgt) - (tgt.r || 0);
   if (d > t.range*.85){ navStep(e, tgt.x, tgt.y, t.spd*dt); e.prone = false; }
   else { e.ang = Math.atan2(tgt.y-e.y, tgt.x-e.x); e.prone = INF[e.k] && G.t - (e.hitT ?? -99) < 4; }
-  if (d <= t.range && e.cd <= 0){
+  if (d <= t.range*wxRange() && e.cd <= 0){
     e.cd = t.cd*(.85 + rnd()*.3);
     fire(e, tgt, t.dmg, e.k==='apc' ? '#ff9a7a' : '#ff6a5a', e.k==='apc');
   }
@@ -5495,6 +5499,8 @@ function tryPlace(p){
   if (!inTerr(p)) return log('우리 영역(본부 140m, 전초기지 90m, 굴복시킨 기지 120m) 안에만 지을 수 있습니다', 'w');
   if (NAV.ready){
     const poly = realBldAt(p.x, p.y);
+    if (poly && poly.ruin) return log('무너진 건물이라 쓸 수 없습니다. 다른 건물이나 도로·공터를 고르세요', 'w');
+    if (navAt(p.x, p.y) === 2 && (NAV.blocks || []).some(b => Math.hypot(b.x - p.x, b.y - p.y) < b.r + 2)) return log('잔해로 막힌 길에는 지을 수 없습니다', 'w');
     if (poly && (k === 'house' || k === 'store')){ if (claimBuilding(k, poly) && !G.keys.shift){ G.placing = null; $('#hint').style.display = 'none'; } render(); return; }
     if (poly || onRealBld(p.x, p.y, t.r)) return log('실제 건물 위에는 지을 수 없습니다. 도로나 공터를 고르세요' + (k === 'house' || k === 'store' ? '' : ' (숙소·창고는 건물을 눌러 고쳐 쓸 수 있어요)'), 'w');
   }
@@ -5570,7 +5576,7 @@ function frame(){
 function draw(){
   frame();
   cx.setTransform(DPR,0,0,DPR,0,0); cx.clearRect(0,0,W,H);
-  if (D3){ overlay3D(); return; }
+  if (D3){ overlay3D(); drawWeather(); return; }
   if (MP.tiles === false) drawCity();
   drawFog();
   const k = Math.max(PPM*1.5, 1.5);   // 스프라이트 과장 배율
@@ -5596,7 +5602,7 @@ function draw(){
   for (const b of G.blds) if (garCount(b)) drawArc(b);
   for (const b of G.blds){ const n = garCount(b); if (!n) continue; const [x,y] = S(b.x,b.y); label(`주둔 ${n}/${garCap(b)}`, x, y - Math.max(b.r*k,8) - 22, '#d8f0c8', 11); }
   for (const e of G.foes) if (e.vis) drawFoe(e, k);
-  drawNight();
+  drawWar2D(); drawNight(); drawWeather();
   if (G.mark){ const [x,y] = S(G.mark.x, G.mark.y); cx.strokeStyle = `rgba(143,207,106,${G.mark.life})`; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, 10 + (1-G.mark.life)*10, 0, PI2); cx.stroke(); }
   if (G.placing && G.hover){
     const t = BT[G.placing], [x,y] = S(G.hover.x, G.hover.y);
@@ -5783,10 +5789,56 @@ function drawFoe(e, k){
   if (e.k === 'soldier'){ cx.fillStyle = '#5a1a12'; cx.beginPath(); cx.arc(x, y, r*.45, 0, PI2); cx.fill(); }
   hpBar(e, x, y - r - 6, 14);
 }
+/* --- 날씨: 맑음·구름·비·뇌우·눈·안개 (화면 효과 + 조명 + 약간의 전투 영향) --- */
+const WX = {
+  clear:{n:'맑음', i:'☀', sun:1, sky:1, rng:1, spd:1},
+  cloudy:{n:'흐림', i:'☁', sun:.55, sky:.92, rng:1, spd:1},
+  rain:{n:'비', i:'🌧', sun:.4, sky:.82, rng:.88, spd:.95, d:'비: 사거리 -12%'},
+  storm:{n:'뇌우', i:'⛈', sun:.3, sky:.72, rng:.8, spd:.92, d:'뇌우: 사거리 -20%'},
+  snow:{n:'눈', i:'❄', sun:.6, sky:.95, rng:.9, spd:.85, d:'눈: 이동 -15%, 사거리 -10%'},
+  fog:{n:'안개', i:'🌫', sun:.45, sky:.9, rng:.75, spd:1, d:'안개: 사거리 -25%'}
+};
+function pickWeather(){ const r = rnd(), m = new Date().getMonth(), winter = m === 11 || m <= 1;
+  const tbl = winter ? [['clear', .36], ['cloudy', .22], ['snow', .2], ['fog', .1], ['rain', .08], ['storm', .04]] : [['clear', .4], ['cloudy', .22], ['rain', .17], ['storm', .07], ['fog', .1], ['snow', .04]];
+  let a = 0; for (const [k, p] of tbl){ a += p; if (r < a) return k; } return 'clear'; }
+function wxTick(dt){
+  if (!G.wx){ G.wx = {k:'clear', left:DAY_LEN*.6, mix:0, prev:'clear'}; }
+  const w = G.wx; w.left -= dt; w.mix = Math.min(1, w.mix + dt/8);
+  if (w.left <= 0){ const k = pickWeather(); w.left = DAY_LEN*(.35 + rnd()*.6);
+    if (k !== w.k){ w.prev = w.k; w.k = k; w.mix = 0; log(`날씨가 바뀌었습니다: ${WX[k].i} ${WX[k].n}${WX[k].d ? ` (${WX[k].d})` : ''}`); } }
+  if (w.k === 'storm' && rnd() < dt*.18) w.flash = 1;
+  if (w.flash) w.flash = Math.max(0, w.flash - dt*3);
+}
+const wxv = key => { const w = G && G.wx; if (!w) return 1; const a = WX[w.prev][key], b = WX[w.k][key]; return a + (b - a)*w.mix; };
+const wxRange = () => wxv('rng'), wxSpd = () => wxv('spd');
+// 화면 위에 그리는 비·눈·안개, 밤 색조
+const WXP = [];
+function drawWeather(){
+  const w = G.wx; if (!w) return; const k = w.k, mix = w.mix, n = nightLevel();
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (D3 && n > 0){ cx.fillStyle = `rgba(10,16,38,${.42*n})`; cx.fillRect(0, 0, W, H); }
+  const gray = {cloudy:.10, rain:.18, storm:.26, fog:.0, snow:.06, clear:0}[k]*mix + ({cloudy:.10, rain:.18, storm:.26, fog:0, snow:.06, clear:0}[w.prev])*(1 - mix);
+  if (gray > 0){ cx.fillStyle = `rgba(70,76,84,${gray})`; cx.fillRect(0, 0, W, H); }
+  if (k === 'fog' || w.prev === 'fog'){ const a = (k === 'fog' ? mix : 1 - mix)*.5, g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(200,204,206,${a})`); g.addColorStop(.6, `rgba(190,194,196,${a*.55})`); g.addColorStop(1, `rgba(190,194,196,${a*.3})`); cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
+  const want = k === 'rain' ? 260 : k === 'storm' ? 420 : k === 'snow' ? 220 : 0, cnt = Math.round(want*mix);
+  while (WXP.length < cnt) WXP.push({x:Math.random()*W, y:Math.random()*H, z:.4 + Math.random()*.6, s:Math.random()*6.28});
+  if (WXP.length > cnt) WXP.length = cnt;
+  const dt = G.paused ? 0 : 1;
+  if (k === 'rain' || k === 'storm'){
+    cx.strokeStyle = 'rgba(200,215,230,.45)'; cx.lineWidth = 1; cx.beginPath();
+    for (const p of WXP){ const L = 14*p.z, vx = -3*p.z*dt, vy = 22*p.z*dt; cx.moveTo(p.x, p.y); cx.lineTo(p.x - 3*p.z*.6, p.y + L); p.x += vx; p.y += vy; if (p.y > H){ p.y = -20; p.x = Math.random()*(W + 60); } if (p.x < -10) p.x = W + 10; }
+    cx.stroke();
+  } else if (k === 'snow'){
+    cx.fillStyle = 'rgba(245,248,255,.85)';
+    for (const p of WXP){ cx.beginPath(); cx.arc(p.x, p.y, 1.2 + p.z*1.8, 0, PI2); cx.fill(); p.s += .03*dt; p.x += Math.sin(p.s)*.6*dt - .3*dt; p.y += (1 + p.z*1.6)*dt; if (p.y > H){ p.y = -5; p.x = Math.random()*W; } }
+  }
+  if (w.flash > 0){ cx.fillStyle = `rgba(230,236,255,${w.flash*.55})`; cx.fillRect(0, 0, W, H); }
+}
+
 function nightLevel(){
   const h = (6 + (G.t % DAY_LEN)/DAY_LEN*24) % 24;
-  if (h >= 21 || h < 4) return 1;
-  if (h >= 18) return (h-18)/3;
+  if (h >= 22 || h < 4) return 1;
+  if (h >= 19) return (h-19)/3;
   if (h < 6) return 1 - (h-4)/2;
   return 0;
 }
@@ -5824,7 +5876,7 @@ function drawArrows(){
 /* ===== UI ===== */
 function hud(){
   const day = G.mode === 'classic' ? Math.min(G.lastDay, WIN_DAY) : G.lastDay, h = (6 + (G.t % DAY_LEN)/DAY_LEN*24) % 24;
-  $('#day').innerHTML = `${day}일차<small>${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')} · ${G.mode === 'classic' ? `휴전까지 ${WIN_DAY-day+1}일` : `패권 ${held()}/${G.bases.length}`} · 명성 ${Math.floor(G.fame)} (${fameTier()})</small>`;
+  $('#day').innerHTML = `${day}일차<small>${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')} · ${G.wx ? WX[G.wx.k].i + ' ' + WX[G.wx.k].n + ' · ' : ''}${G.mode === 'classic' ? `휴전까지 ${WIN_DAY-day+1}일` : `패권 ${held()}/${G.bases.length}`} · 명성 ${Math.floor(G.fame)} (${fameTier()})</small>`;
   const c = caps(), use = {water:G.pop, food:G.pop};
   $('#res').innerHTML = Object.entries(RES).map(([k,[n,col]]) => {
     const v = G.res[k], low = (use[k] && v < use[k]*2) || (k==='power' && G.lastDay >= GRID_DAY && v < 10) || (k==='ammo' && v < 10);
@@ -6453,9 +6505,9 @@ function makeItem(it){
 /* --- 대체 도시 (지도 데이터가 막혔을 때) --- */
 function fallbackCity(){
   const grp = new THREE.Group();
-  const gt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#4a4e3e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++){ g.fillStyle = ['rgba(90,84,60,.35)', 'rgba(52,62,40,.4)', 'rgba(70,64,50,.35)', 'rgba(36,40,30,.35)'][i%4]; g.beginPath(); g.ellipse(rnd()*w, rnd()*h, 6 + rnd()*30, 4 + rnd()*20, rnd()*3, 0, PI2); g.fill(); } noise(g, w, h, .05); }, [160, 160]);
+  const gt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#8a8b76'; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++){ g.fillStyle = ['rgba(150,140,105,.35)', 'rgba(100,118,78,.4)', 'rgba(120,110,88,.35)', 'rgba(80,86,66,.3)'][i%4]; g.beginPath(); g.ellipse(rnd()*w, rnd()*h, 6 + rnd()*30, 4 + rnd()*20, rnd()*3, 0, PI2); g.fill(); } noise(g, w, h, .05); }, [160, 160]);
   grp.add(P(G3.boxZ, new THREE.MeshStandardMaterial({map:gt, roughness:1, side:THREE.DoubleSide}), 3200, 3200, .01, 0, 0, -.02));
-  const road = new THREE.MeshStandardMaterial({color:0x232420, roughness:1, side:THREE.DoubleSide}), lane = new THREE.MeshBasicMaterial({color:0x8a8470});
+  const road = new THREE.MeshStandardMaterial({color:0x55564f, roughness:1, side:THREE.DoubleSide}), lane = new THREE.MeshBasicMaterial({color:0xc8c2a8});
   const C = 60;
   for (let i = -20; i <= 20; i++){ grp.add(P(G3.boxZ, road, 2400, 11, .02, 0, i*C + 30, 0)); grp.add(P(G3.boxZ, road, 11, 2400, .02, i*C + 30, 0, 0));
     for (let j = -20; j <= 20; j++){ grp.add(P(G3.boxZ, lane, 3, .2, .03, j*C, i*C + 30, 0)); } }
@@ -6515,8 +6567,9 @@ function sync3D(){
   R3.frame = (R3.frame || 0) + 1; R3.t += .016;
   { const now = performance.now(); R3.dt = G.paused ? 0 : Math.min(.05, (now - (R3.last || now))/1000)*Math.min(2, G.speed); R3.last = now; }
   const n = nightLevel();
-  for (const s of [R3.back, R3.front]){ s.userData.h.intensity = .85 - n*.55; s.userData.d.intensity = 1.05 - n*.85; }
-  nightGlow(n); propsSync();
+  for (const s of [R3.back, R3.front]){ s.userData.h.intensity = (1.15 - n*.6)*wxv('sky') + (G.wx && G.wx.flash || 0)*1.5; s.userData.d.intensity = (1.4 - n*1.1)*wxv('sun'); }
+  if (VFX.ground) VFX.ground.material.opacity = .42*Math.min(1, wxv('sun')*1.3)*(1 - n*.7);
+  nightGlow(n); propsSync(); warTick();
   for (const u of G.units){
     if (u.gar) continue;
     if (u.k === 'tank'){ const m = obj('u'+u.id, () => makeTank('own')); upgradeTank(m); m.position.set(u.x, u.y, 0); m.rotation.z = u.ang; tankLevel(m, u.lvl); vehicleFx(m, u, 3.4, 4.8);
@@ -7061,8 +7114,10 @@ function buildNav(){
   const ok = MP.tiles ? buildNavReal() : (D3 ? buildNavFallback() : false);
   if (!ok) return false;
   // 본부 자리는 들어갈 수 있게 비우기
+  warDamage();
   for (const b of G.blds) if (b.k === 'hq' || b.claimed) navClearBld(b);
-  NAV.field = navField(0, 12); NAV.ready = true; NAV.t = performance.now();
+  NAV.field = navField(0, 12);
+  if (R3.ready) makeWarScene(); NAV.ready = true; NAV.t = performance.now();
   for (const o of [...G.units, ...G.foes]) o.nav = null;
   return true;
 }
@@ -7109,6 +7164,7 @@ function navPath(sx, sy, tx, ty){
 const GROUND = {cmd:1, mil:1, ally:1, tank:1, mlrs:1, car:1, refu:1, scout:1, raider:1, soldier:1, apc:1};
 // 땅 위 부대 한 걸음: 가까우면 바로, 멀면 도로를 따라
 function navStep(o, tx, ty, d){
+  d *= wxSpd();
   if (!NAV.ready || !GROUND[o.k] || Math.abs(o.x) > NAV.HE - 10 || Math.abs(o.y) > NAV.HE - 10) return step(o, tx, ty, d);
   const D = Math.hypot(tx - o.x, ty - o.y);
   if (D < 22 && navLOS(o.x, o.y, tx, ty, false)) { o.nav = null; return step(o, tx, ty, d); }
@@ -7158,6 +7214,62 @@ function makeClaimed(b){
   return g;
 }
 
+/* --- 전쟁 피해: 잔해로 막힌 길, 무너져 쓸 수 없는 건물 --- */
+function warDamage(){
+  const r = srand(Math.round((MP.lat0*3 + MP.lng0)*1e5) ^ 0x5bd1);
+  // 무너진 건물: 본부 근처 30m 밖 실제 건물의 약 20%
+  for (const p of NAV.polys){ const d = Math.hypot(p.cx, p.cy); p.ruin = d > 30 && r() < (d < 150 ? .14 : .22); }
+  // 막힌 길: 도로 칸 중에서 고르기 (본부 50m 안은 제외)
+  const N = NAV.N, roads = []; for (let k = 0; k < N*N; k += 7) if (NAV.g[k] === 1){ const [x, y] = navXY(k), d = Math.hypot(x, y); if (d > 50 && d < 900) roads.push([x, y]); }
+  NAV.blocks = [];
+  for (let i = 0, tries = 0; NAV.blocks.length < Math.min(22, roads.length/40) && tries < 400; tries++){
+    const [x, y] = roads[Math.floor(r()*roads.length)];
+    if (NAV.blocks.some(b => Math.hypot(b.x - x, b.y - y) < 70)) continue;
+    // 도로 방향 추정: 주변 도로 칸 분포
+    let sx = 0, sy = 0; for (let a = 0; a < 16; a++){ const aa = a/16*Math.PI, c = navAt(x + Math.cos(aa)*12, y + Math.sin(aa)*12) === 1 && navAt(x - Math.cos(aa)*12, y - Math.sin(aa)*12) === 1; if (c){ sx += Math.cos(aa*2); sy += Math.sin(aa*2); } }
+    const ang = Math.atan2(sy, sx)/2, kind = ['rubble', 'cars', 'barricade', 'crater'][Math.floor(r()*4)], rad = 7 + r()*3;
+    NAV.blocks.push({x, y, ang, kind, r:rad, seed:Math.floor(r()*1e6)});
+  }
+  for (const b of NAV.blocks) for (let oy = -b.r; oy <= b.r; oy += 2) for (let ox = -b.r; ox <= b.r; ox += 2) if (ox*ox + oy*oy <= b.r*b.r){ const k = navIdx(b.x + ox, b.y + oy); if (k >= 0) NAV.g[k] = 2; }
+}
+function makeWarScene(){
+  if (R3.war){ R3.front.remove(R3.war); }
+  const g = new THREE.Group(), M = R3.mats; propMats();
+  for (const p of NAV.polys) if (p.ruin && Math.hypot(p.cx, p.cy) < 450){
+    const r = srand(Math.round(p.cx*31 + p.cy*17)), loc = p.ring.map(([x, y]) => [x - p.cx, y - p.cy]), h = Math.max(4, Math.min(45, p.h || 9));
+    const ruin = new THREE.Group(); ruin.position.set(p.cx, p.cy, 0);
+    const shell = new THREE.Mesh(topExtrude(loc, h + .3), M.char); shell.scale.set(1.04, 1.04, 1); ruin.add(shell);   // 실제 지도 건물을 덮는 그을린 껍데기
+    // 위쪽은 들쭉날쭉 부서진 벽 조각
+    for (let i = 0; i < loc.length; i++){ const [ax, ay] = loc[i], [bx, by] = loc[(i + 1)%loc.length], L = Math.hypot(bx - ax, by - ay); if (L < 2) continue;
+      const seg = Math.max(1, Math.floor(L/4)); for (let s = 0; s < seg; s++){ if (r() < .45) continue; const t0 = (s + .5)/seg, hh = 1 + r()*Math.min(6, h*.4), m = P(G3.boxZ, M.char, L/seg*.9, .5, hh, (ax + (bx - ax)*t0)*1.05, (ay + (by - ay)*t0)*1.05, h + .2); m.rotation.z = Math.atan2(by - ay, bx - ax); ruin.add(m); } }
+    // 바닥 잔해
+    for (let i = 0; i < 10; i++){ const a = r()*PI2, d = Math.sqrt(p.area)*.5 + r()*5, s = .6 + r()*2, m = P(G3.box, M.debris, s*1.5, s, s*.6, Math.cos(a)*d, Math.sin(a)*d, s*.2); m.rotation.set(r(), r(), r()*3); ruin.add(m); }
+    ruin.userData.smoke = r() < .5; ruin.userData.p = p; g.add(ruin);
+  }
+  for (const b of NAV.blocks){
+    const r = srand(b.seed), c = new THREE.Group(); c.position.set(b.x, b.y, 0); c.rotation.z = b.ang + Math.PI/2;
+    if (b.kind === 'rubble'){ for (let i = 0; i < 22; i++){ const s = .5 + r()*2.2, m = P(G3.box, M.debris, s*1.6, s, s*.7, (r() - .5)*b.r*1.6, (r() - .5)*b.r*.9, s*.25 + r()*.6); m.rotation.set(r(), r(), r()*3); c.add(m); }
+      for (let i = 0; i < 5; i++){ const m = P(G3.cylX, M.rebar, 2 + r()*2, .04, .04, (r() - .5)*b.r, (r() - .5)*3, .8); m.rotation.set(0, (r() - .5), r()*3); c.add(m); } }
+    else if (b.kind === 'cars'){ for (let i = 0; i < 3; i++){ const w = new THREE.Group(); w.position.set((i - 1)*4.2, (r() - .5)*2, 0); carWreck(w, r); c.add(w); } }
+    else if (b.kind === 'barricade'){ for (let i = -2; i <= 2; i++){ const m = new THREE.Mesh(JERSEY(), M.concrete); m.position.set(i*2.9, (r() - .5)*.6, 0); m.rotation.z = (r() - .5)*.3; c.add(m); }
+      const wire = new THREE.Mesh(new THREE.TorusGeometry(.35, .02, 4, 10), M.wire); for (let i = 0; i < 14; i++){ const w = wire.clone(); w.position.set(-7 + i, 1.4, 1.1); w.rotation.y = Math.PI/2; c.add(w); } sandbags(c, 0, -1.6, 10, 0, 2); }
+    else { const cr = P(new THREE.CircleGeometry(1, 20), new THREE.MeshStandardMaterial({color:0x2a2218, roughness:1, side:THREE.DoubleSide}), b.r, b.r*.8, 1, 0, 0, .05); c.add(cr);
+      for (let i = 0; i < 16; i++){ const a = i/16*PI2, s = .6 + r()*1.4, m = P(G3.box, M.debris, s*1.4, s, s*.5, Math.cos(a)*b.r*.95, Math.sin(a)*b.r*.75, .3); m.rotation.set(r(), r(), a); c.add(m); } }
+    c.traverse(m => { if (m.isMesh){ m.castShadow = true; m.receiveShadow = true; } }); g.add(c);
+  }
+  g.traverse(m => { if (m.isMesh){ m.castShadow = true; m.receiveShadow = true; } });
+  if (!MP.tiles && R3.fbHouseMesh){ const m4 = new THREE.Matrix4().makeScale(0, 0, 0); NAV.polys.forEach((p, i) => { if (p.ruin && i < R3.fbHouseMesh.count) R3.fbHouseMesh.setMatrixAt(i, m4); }); R3.fbHouseMesh.instanceMatrix.needsUpdate = true; }
+  R3.war = g; R3.front.add(g);
+}
+function warTick(){
+  if (!R3.war || !(R3.dt > 0)) return;
+  for (const ruin of R3.war.children) if (ruin.userData.smoke && rnd() < .04){ const p = ruin.userData.p; puff(p.cx + (rnd() - .5)*6, p.cy + (rnd() - .5)*6, (p.h || 9)*.5); }
+}
+function drawWar2D(){
+  if (!NAV.ready || D3) return;
+  for (const b of NAV.blocks || []){ const [x, y] = S(b.x, b.y), R = Math.max(5, b.r*PPM); cx.strokeStyle = '#ff6a3a'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(x - R*.7, y - R*.7); cx.lineTo(x + R*.7, y + R*.7); cx.moveTo(x + R*.7, y - R*.7); cx.lineTo(x - R*.7, y + R*.7); cx.stroke(); }
+}
+
 /* --- MapLibre 초기화 --- */
 async function initML(la, ln, done){
   const blank = {version:8, sources:{}, layers:[{id:'bg', type:'background', paint:{'background-color':'#2b2f28'}}]};
@@ -7183,10 +7295,10 @@ async function initML(la, ln, done){
       // 지도 색을 전쟁 분위기로 어둡게, 건물은 입체로
       for (const l of map.getStyle().layers){
         try {
-          if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', '#3a3d34');
-          if (l.type === 'fill' && !/water/.test(l.id)) map.setPaintProperty(l.id, 'fill-opacity', .55);
+          if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', '#b8b4a4');
+          if (l.type === 'fill' && !/water/.test(l.id)) map.setPaintProperty(l.id, 'fill-opacity', .85);
           if (l.type === 'symbol' && /poi/.test(l.id)) map.setLayoutProperty(l.id, 'visibility', 'none');
-          if (l.type === 'fill-extrusion') map.setPaintProperty(l.id, 'fill-extrusion-color', '#a8a397');
+          if (l.type === 'fill-extrusion') map.setPaintProperty(l.id, 'fill-extrusion-color', '#cfcabd');
         } catch (e) {}
       }
       if (!map.getStyle().layers.some(l => l.type === 'fill-extrusion')){
