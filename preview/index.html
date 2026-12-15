@@ -125,7 +125,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
  <button id="close" class="d3" title="병사 가까이 보기 (V)">👁</button>
 </div>
 <div id="log"></div>
-<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v10 · 12/15</div>
+<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v10.1 · 12/15</div>
 <div id="warn"></div>
 <div id="hint"></div>
 
@@ -155,7 +155,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
    <input id="kkey" placeholder="카카오 JavaScript 키" autocomplete="off" spellcheck="false">
    <div class="btns"><button id="kSave">저장</button><button id="kDel">지우기</button></div>
   </details>
-  <p class="note" style="color:#ffd24d">버전: 미리보기 v10 · 12/15</p>
+  <p class="note" style="color:#ffd24d">버전: 미리보기 v10.1 · 12/15</p>
   <p class="note" id="sNote">지도: OpenStreetMap (카카오 키를 넣으면 카카오맵으로 전환)</p>
  </div>
 </div>
@@ -5139,7 +5139,10 @@ function unitAI(u, dt){
       const m = step(u, u.tx, u.ty, spd*dt);
       if (burn){ G.res.fuel = Math.max(0, G.res.fuel - m*burn); u.noFuel = false; u.landed = false; }
       if (dist(u, {x:u.tx, y:u.ty}) < 1.5){ u.tx = u.ty = null; u.arrived = true;
-        if (u.garTo){ const b = G.blds.find(b => b.id === u.garTo); u.garTo = null; if (b && garCount(b) < garCap(b)){ u.gar = b.id; if (b.face == null) b.face = Math.hypot(b.x, b.y) > 5 ? Math.atan2(b.y, b.x) : -Math.PI/2; const i = garCount(b)-1; u.x = b.x + Math.cos(i*1.3)*b.r*.5; u.y = b.y + Math.sin(i*1.3)*b.r*.5; } } }
+        if (u.garTo){ const b = G.blds.find(b => b.id === u.garTo); u.garTo = null; if (b && garCount(b) < garCap(b)){ u.gar = b.id; if (b.face == null) b.face = Math.hypot(b.x, b.y) > 5 ? Math.atan2(b.y, b.x) : -Math.PI/2; const i = garCount(b)-1; u.x = b.x + Math.cos(i*1.3)*b.r*.5; u.y = b.y + Math.sin(i*1.3)*b.r*.5;
+          // 선택 중인 분대가 모두 들어가면 건물(주둔 부대)이 선택되게
+          const mine = G.sel != null && !garB(G.sel) && selUnits(G.sel).includes(u);
+          if (mine && selUnits(G.sel).every(x => x.gar === b.id || x.garTo === b.id) && !G.units.some(x => x.garTo === b.id)){ G.sel = 'g' + b.id; G.focus = {kind:'bld', o:b}; log(`${b.name || BT[b.k].n}에 주둔 완료. 건물을 누르면 주둔 부대가 선택됩니다`); render(); } } } }
     }
   }
   if (u.tx == null) u.patrol = false;
@@ -5507,6 +5510,26 @@ function pick(p){
   for (const b of G.bases) if (b.found) test(b, 'base', 18);
   if (G.wreck && G.wreck.found) test(G.wreck, 'wreck', 10);
   for (const r of G.rescues) test(r, 'rescue', 14);
+  // 3D 화면에서는 클릭한 화면 위치가 건물 벽·지붕에 닿았는지 직접 확인 (땅 좌표만 보면 높은 건물을 놓침)
+  if (D3 && MP.lastPt && R3.mvp){
+    const v = new THREE.Vector4(), sc = (x, y, z) => { v.set(x, y, z, 1).applyMatrix4(R3.mvp); return v.w > 0 ? [(v.x/v.w + 1)/2*W, (1 - v.y/v.w)/2*H, v.w] : null; };
+    const q = MP.lastPt; let hb = null, hd = 1e9, hw = 1e30;
+    // 땅 좌표로 고른 병사·물건이 실제로 화면에서 클릭 근처에 보이는지 다시 확인 (건물 뒤에 가린 것을 고르지 않게)
+    let ub = null, ud = 26, uw = 1e30;
+    for (const u of G.units) if (!['car','ally','refu','scout','dronA'].includes(u.k) && !u.gar){ const c = sc(u.x, u.y, u.k === 'heli' ? 8 : 1.6); if (c){ const d = Math.hypot(c[0] - q.x, c[1] - q.y); if (d < ud){ ud = d; ub = {kind:'unit', o:u}; uw = c[2]; } } }
+    for (const it of G.items) if (it.found){ const c = sc(it.x, it.y, 1); if (c){ const d = Math.hypot(c[0] - q.x, c[1] - q.y); if (d < ud){ ud = d; ub = {kind:'item', o:it}; uw = c[2]; } } }
+    if (best && (best.kind === 'unit' || best.kind === 'item')) best = ub;
+    else if (ub) best = ub;
+    for (const b of G.blds){
+      const h = b.h || (b.k === 'tower' ? 12 : b.k === 'hq' ? 9 : 4), a = sc(b.x, b.y, 0), c = sc(b.x, b.y, h), e = sc(b.x + (b.r || 6), b.y, h/2), m = sc(b.x, b.y, h/2);
+      if (!a || !c || !e || !m) continue;
+      const rp = Math.max(14, Math.hypot(e[0] - m[0], e[1] - m[1])*1.05);
+      const dx = c[0] - a[0], dy = c[1] - a[1], L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((q.x - a[0])*dx + (q.y - a[1])*dy)/L2));
+      const d = Math.hypot(q.x - (a[0] + dx*t), q.y - (a[1] + dy*t))/rp;
+      if (d < 1 && d < hd){ hd = d; hb = b; hw = m[2]; }
+    }
+    if (hb && (!ub || hw < uw)) best = {kind:'bld', o:hb};
+  }
   return best;
 }
 function onMapClick(la, ln, right){
@@ -5517,7 +5540,12 @@ function onMapClick(la, ln, right){
   if (right){ if (G.sel != null) order(G.sel, p); return; }
   const h = pick(p);
   if (h && h.kind === 'unit'){ const u = h.o; G.sel = u.k==='mil' ? u.sq : u.k==='dronR' ? 'drone' : u.k; G.focus = null; render(); return; }
-  if (h && h.kind === 'bld' && (typeof G.sel === 'number' || G.sel === 'cmd') && garCap(h.o) > 0){ garrison(G.sel, h.o); render(); return; }
+  if (h && h.kind === 'bld' && (typeof G.sel === 'number' || G.sel === 'cmd') && garCap(h.o) > 0){
+    // 선택한 분대가 이미 모두 이 건물에 들어갔으면 들여보내기 대신 주둔 부대를 선택
+    const free = selUnits(G.sel).filter(u => (u.k === 'mil' || u.k === 'cmd') && u.gar !== h.o.id && u.garTo !== h.o.id);
+    if (free.length || !garCount(h.o)){ garrison(G.sel, h.o); render(); return; }
+    G.sel = 'g' + h.o.id; G.focus = h; render(); return;
+  }
   if (h && h.kind === 'bld' && garCount(h.o) > 0 && !garB(G.sel)){ G.sel = 'g' + h.o.id; G.focus = h; render(); return; }
   if (h && h.kind === 'bld' && garB(G.sel) && garB(G.sel) !== h.o){ G.sel = garCount(h.o) ? 'g' + h.o.id : null; G.focus = h; render(); return; }
   if (h && (G.sel == null || h.kind !== 'bld')){ G.focus = h; render(); return; }
@@ -6971,7 +6999,7 @@ async function initML(la, ln, done){
   MP.zoom = d => d > 0 ? map.zoomIn() : map.zoomOut();
   MP.rotate = d => map.easeTo({bearing:map.getBearing() + d});
   MP.tilt = () => map.easeTo({pitch:map.getPitch() > 30 ? 0 : 58});
-  map.on('click', e => onMapClick(e.lngLat.lat, e.lngLat.lng, false));
+  map.on('click', e => { MP.lastPt = e.point; onMapClick(e.lngLat.lat, e.lngLat.lng, false); MP.lastPt = null; });
   map.on('contextmenu', e => onMapClick(e.lngLat.lat, e.lngLat.lng, true));
   map.on('mousemove', e => { if (G) G.hover = MP.fromLL(e.lngLat.lat, e.lngLat.lng); });
   map.on('error', () => {});
@@ -6998,7 +7026,7 @@ async function initML(la, ln, done){
         if (!R3.ready) initScene();
         sync3D();
         const cam = R3.cam || (R3.cam = new THREE.Camera());
-        cam.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(R3.model);
+        cam.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(R3.model); R3.mvp = cam.projectionMatrix;
         R3.r.resetState(); R3.r.render(R3.back, cam); R3.r.render(R3.front, cam);
         map.triggerRepaint();
       }});
@@ -7029,6 +7057,11 @@ function overlay3D(){
     hpBar(b, x, y - 34, 30); const n = garCount(b); if (n) label(`주둔 ${n}/${garCap(b)}`, x, y - 52, '#d8f0c8', 11);
     if (!b.done) label(`공사 ${Math.floor(b.prog/BT[b.k].t*100)}%`, x, y - 20, '#ffb38a', 11); }
   for (const b of G.blds) if (garCount(b)) drawArc(b);
+  { const gb = garB(G.sel); if (gb){ const pu = (performance.now()/600)%1;
+    if (gb.foot){ cx.beginPath(); gb.foot.forEach(([fx, fy], j) => { const [px, py] = S(gb.x + fx*1.12, gb.y + fy*1.12); j ? cx.lineTo(px, py) : cx.moveTo(px, py); }); cx.closePath(); cx.strokeStyle = '#ffd24d'; cx.lineWidth = 3; cx.stroke(); }
+    else ring(gb.x, gb.y, (gb.r || 6) + 2, '#ffd24d', 3);
+    ring(gb.x, gb.y, (gb.r || 6) + 3 + pu*8, `rgba(255,210,77,${1 - pu})`, 2);
+    const [lx, ly] = S(gb.x, gb.y); label(`주둔 부대 선택됨 · ${garCount(gb)}명 · 땅을 눌러 방향 돌리기`, lx, ly + 24, '#ffd24d', 12); } }
   const selSet = new Set(selUnits(G.sel));
   for (const u of G.units){ if (u.gar) continue; const [x,y] = S(u.x, u.y), big = ['tank','mlrs','heli'].includes(u.k), up = u.k === 'heli' && !u.landed ? 50 : UT[u.k].fly ? 20 : 0;
     if (selSet.has(u)) ring(u.x, u.y, big ? 7 : 2.4, '#ffd24d', 2);
