@@ -122,8 +122,10 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
  <button id="rotL" class="d3" title="왼쪽으로 회전 (Q)">⟲</button>
  <button id="rotR" class="d3" title="오른쪽으로 회전 (E)">⟳</button>
  <button id="tilt" class="d3" title="기울기 전환">3D</button>
+ <button id="close" class="d3" title="병사 가까이 보기 (V)">👁</button>
 </div>
 <div id="log"></div>
+<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v7.1 · 12/15 17:40</div>
 <div id="warn"></div>
 <div id="hint"></div>
 
@@ -153,6 +155,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
    <input id="kkey" placeholder="카카오 JavaScript 키" autocomplete="off" spellcheck="false">
    <div class="btns"><button id="kSave">저장</button><button id="kDel">지우기</button></div>
   </details>
+  <p class="note" style="color:#ffd24d">버전: 미리보기 v7.1 · 12/15 17:40</p>
   <p class="note" id="sNote">지도: OpenStreetMap (카카오 키를 넣으면 카카오맵으로 전환)</p>
  </div>
 </div>
@@ -820,7 +823,7 @@ function unitAI(u, dt){
   if (u.ttl != null){ u.ttl -= dt; if (u.ttl <= 0){ u.hp = 0; u.gone = true; return; }
     if (u.tx == null){ const f = nearestFoe(u, 130); if (f && dist(u,f) > t.range*.8){ u.tx = f.x; u.ty = f.y; } } }
   if (u.tx != null){
-    const spd = t.spd * (u.k==='tank' ? 1 + (u.lvl-1)*.1 : 1);
+    const spd = t.spd * (u.k==='tank' ? 1 + (u.lvl-1)*.1 : 1) * (u.patrol ? .4 : 1);
     const burn = {tank:.004, mlrs:.003, heli:.008}[u.k];
     if (burn && G.res.fuel <= 0){ if (!u.noFuel){ log(`${UT[u.k].n} 연료가 바닥났습니다. 휘발유를 구하세요`, 'w'); u.noFuel = true; } if (u.k === 'heli') u.landed = true; }
     else {
@@ -829,6 +832,11 @@ function unitAI(u, dt){
       if (dist(u, {x:u.tx, y:u.ty}) < 1.5){ u.tx = u.ty = null; u.arrived = true;
         if (u.garTo){ const b = G.blds.find(b => b.id === u.garTo); u.garTo = null; if (b && garCount(b) < garCap(b)){ u.gar = b.id; if (b.face == null) b.face = Math.hypot(b.x, b.y) > 5 ? Math.atan2(b.y, b.x) : -Math.PI/2; const i = garCount(b)-1; u.x = b.x + Math.cos(i*1.3)*b.r*.5; u.y = b.y + Math.sin(i*1.3)*b.r*.5; } } }
     }
+  }
+  if (u.tx == null) u.patrol = false;
+  if (u.k === 'mil' && u.tx == null && !u.gar && !u.mission && !u.garTo){
+    u.pt = (u.pt ?? 3 + rnd()*8) - dt;
+    if (u.pt <= 0){ u.pt = 7 + rnd()*9; if (!nearestFoe(u, 120)){ const p = SQ_POST[u.sq] || {x:0, y:20}; u.tx = p.x + (rnd()-.5)*18; u.ty = p.y + (rnd()-.5)*18; u.patrol = true; } }
   }
   if (u.k === 'mlrs') return mlrsFire(u);
   if (u.k === 'heli' && u.landed) return;
@@ -1165,7 +1173,7 @@ function order(sel, p){
   const gb = garB(sel);
   if (gb){ gb.face = Math.atan2(p.y - gb.y, p.x - gb.x); G.mark = {x:p.x, y:p.y, life:1}; return; }
   const us = selUnits(sel); if (!us.length) return;
-  us.forEach((u,i) => { const a = i/us.length*PI2, r = us.length > 1 ? 7 : 0; u.tx = p.x + Math.cos(a)*r; u.ty = p.y + Math.sin(a)*r; u.mission = null; u.arrived = false; u.gar = null; u.garTo = null; });
+  us.forEach((u,i) => { const a = i/us.length*PI2, r = us.length > 1 ? 7 : 0; u.tx = p.x + Math.cos(a)*r; u.ty = p.y + Math.sin(a)*r; u.patrol = false; u.mission = null; u.arrived = false; u.gar = null; u.garTo = null; });
   G.mark = {x:p.x, y:p.y, life:1};
 }
 function tryPlace(p){
@@ -1624,6 +1632,12 @@ $('#home').onclick = () => MP.center(MP.lat0, MP.lng0, true);
 $('#rotL').onclick = () => MP.rotate && MP.rotate(-30);
 $('#rotR').onclick = () => MP.rotate && MP.rotate(30);
 $('#tilt').onclick = () => MP.tilt && MP.tilt();
+function closeUp(){
+  if (!G || !R3.map) return;
+  const u = selUnits(G.sel).find(u => !u.gar) || G.units.find(u => u.k === 'mil' && !u.gar) || G.cmd; if (!u) return;
+  const [a, b] = MP.toLL(u.x, u.y); R3.map.easeTo({center:[b, a], zoom:21, pitch:68, duration:900});
+}
+$('#close').onclick = closeUp;
 addEventListener('keydown', e => {
   if (!G || e.target.tagName === 'INPUT') return;
   const k = e.key.toLowerCase(); G.keys[k] = true;
@@ -1633,6 +1647,7 @@ addEventListener('keydown', e => {
   else if (k === 'q' || k === 'e'){ if (MP.rotate) MP.rotate(k === 'q' ? -25 : 25); }
   else if (k === 'c'){ G.sel = 'cmd'; render(); }
   else if (k === 'f'){ G.follow = !G.follow; render(); }
+  else if (k === 'v') closeUp();
   else if (k === 'escape'){ G.scoutPick = false; G.placing = null; G.sel = null; G.focus = null; $('#hint').style.display = 'none'; render(); }
   if (k.startsWith('arrow')) e.preventDefault();
 });
@@ -2245,7 +2260,7 @@ function personState(m, o, x, y, armed){
   const d = m.userData.px !== undefined ? Math.hypot(x - m.userData.px, y - m.userData.py) : 0;
   m.userData.px = x; m.userData.py = y;
   const spd = d/Math.max(1, G.speed), moving = spd > .004, under = G.t - (o.hitT ?? -99) < 3;
-  const run = moving && (armed || under || o.k === 'refu' || o.k === 'scout');
+  const run = moving && ((armed && !o.patrol) || under || o.k === 'refu' || o.k === 'scout');
   m.userData.ph = (m.userData.ph || 0) + (moving ? (run ? .3 : .19) : 0);
   const aim = !moving && armed && G.t - (o.shotT ?? -99) < 1.4;
   poseP(m, {prone:!!o.prone && !moving, aim, kneel:aim && (o.id % 2 === 0 || under), run, walk:moving && !run, armed, bag:o.bag});
@@ -2260,7 +2275,7 @@ async function initML(la, ln, done){
     const r = await fetch('https://tiles.openfreemap.org/styles/liberty', {signal:ctl.signal}); clearTimeout(tm);
     if (r.ok){ style = await r.json(); real = true; }
   } catch (e) {}
-  const map = new maplibregl.Map({container:'map', style, center:[ln, la], zoom:18.6, pitch:58, bearing:-15, maxPitch:72, minZoom:15, maxZoom:21, keyboard:false, doubleClickZoom:false, attributionControl:{compact:true}});
+  const map = new maplibregl.Map({container:'map', style, center:[ln, la], zoom:18.6, pitch:58, bearing:-15, maxPitch:75, minZoom:15, maxZoom:22, keyboard:false, doubleClickZoom:false, attributionControl:{compact:true}});
   R3.map = map; D3 = true; MP.kind = 'maplibre'; MP.tiles = real;
   MP.project = (a,b) => map.project([b,a]);
   MP.center = (a,b,anim) => anim ? map.easeTo({center:[b,a]}) : map.jumpTo({center:[b,a]});
