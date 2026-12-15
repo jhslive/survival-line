@@ -125,7 +125,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
  <button id="close" class="d3" title="병사 가까이 보기 (V)">👁</button>
 </div>
 <div id="log"></div>
-<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v10.1 · 12/15</div>
+<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v11 · 12/15</div>
 <div id="warn"></div>
 <div id="hint"></div>
 
@@ -155,7 +155,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
    <input id="kkey" placeholder="카카오 JavaScript 키" autocomplete="off" spellcheck="false">
    <div class="btns"><button id="kSave">저장</button><button id="kDel">지우기</button></div>
   </details>
-  <p class="note" style="color:#ffd24d">버전: 미리보기 v10.1 · 12/15</p>
+  <p class="note" style="color:#ffd24d">버전: 미리보기 v11 · 12/15</p>
   <p class="note" id="sNote">지도: OpenStreetMap (카카오 키를 넣으면 카카오맵으로 전환)</p>
  </div>
 </div>
@@ -4921,7 +4921,8 @@ function warn(msg){ const w = $('#warn'); w.textContent = msg; w.style.display =
 
 /* ===== 시뮬레이션 ===== */
 function update(dt){
-  G.t += dt;
+  G.t += dt; NAV_BUDGET = 4;
+  if (!NAV.ready && D3 && R3.ready && R3.map && G.t > (NAV.tryT ?? 0)){ NAV.tryT = G.t + 3; try { if (!MP.tiles || (R3.map.loaded() && R3.map.areTilesLoaded())) buildNav(); } catch (e) { console.warn(e); } }
   const day = 1 + Math.floor(G.t/DAY_LEN), frac = (G.t % DAY_LEN)/DAY_LEN;
   if (day !== G.lastDay){ G.lastDay = day; dawn(day); if (G.over) return; }
   if (frac >= (has('radio') ? .38 : .45) && G.warnDay < day){ G.warnDay = day; prepWave(day); }
@@ -5124,11 +5125,11 @@ function unitAI(u, dt){
   if (u.k === 'dronA') return kamikaze(u, dt);
   if (u.k === 'dronR'){ if (u.tx != null){ step(u, u.tx, u.ty, t.spd*dt); if (Math.hypot(u.x-u.tx, u.y-u.ty) < 1.5) u.tx = u.ty = null; } return; }
   if (u.k === 'scout'){
-    if (u.phase === 'go'){ step(u, u.tx, u.ty, UT.scout.spd*dt); if (Math.hypot(u.x-u.tx, u.y-u.ty) < 2) u.phase = 'back'; }
-    else { step(u, 0, 12, UT.scout.spd*dt); if (Math.hypot(u.x, u.y-12) < 3){ u.gone = true; u.hp = 0; G.out--; log('정찰병이 무사히 귀환했습니다'); render(); } }
+    if (u.phase === 'go'){ navStep(u, u.tx, u.ty, UT.scout.spd*dt); if (Math.hypot(u.x-u.tx, u.y-u.ty) < 2) u.phase = 'back'; }
+    else { navStep(u, 0, 12, UT.scout.spd*dt); if (Math.hypot(u.x, u.y-12) < 3){ u.gone = true; u.hp = 0; G.out--; log('정찰병이 무사히 귀환했습니다'); render(); } }
     return;
   }
-  if (u.k === 'refu'){ step(u, 0, 12, UT.refu.spd*dt); if (Math.hypot(u.x, u.y-12) < 3){ u.gone = true; u.hp = 0; admit(1, u.src || '구조된 피난민', u.specP ?? .06); render(); } return; }
+  if (u.k === 'refu'){ navStep(u, 0, 12, UT.refu.spd*dt); if (Math.hypot(u.x, u.y-12) < 3){ u.gone = true; u.hp = 0; admit(1, u.src || '구조된 피난민', u.specP ?? .06); render(); } return; }
   if (u.ttl != null){ u.ttl -= dt; if (u.ttl <= 0){ u.hp = 0; u.gone = true; return; }
     if (u.tx == null){ const f = nearestFoe(u, 130); if (f && dist(u,f) > t.range*.8){ u.tx = f.x; u.ty = f.y; } } }
   if (u.tx != null){
@@ -5136,7 +5137,7 @@ function unitAI(u, dt){
     const burn = {tank:.004, mlrs:.003, heli:.008}[u.k];
     if (burn && G.res.fuel <= 0){ if (!u.noFuel){ log(`${UT[u.k].n} 연료가 바닥났습니다. 휘발유를 구하세요`, 'w'); u.noFuel = true; } if (u.k === 'heli') u.landed = true; }
     else {
-      const m = step(u, u.tx, u.ty, spd*dt);
+      const m = navStep(u, u.tx, u.ty, spd*dt);
       if (burn){ G.res.fuel = Math.max(0, G.res.fuel - m*burn); u.noFuel = false; u.landed = false; }
       if (dist(u, {x:u.tx, y:u.ty}) < 1.5){ u.tx = u.ty = null; u.arrived = true;
         if (u.garTo){ const b = G.blds.find(b => b.id === u.garTo); u.garTo = null; if (b && garCount(b) < garCap(b)){ u.gar = b.id; if (b.face == null) b.face = Math.hypot(b.x, b.y) > 5 ? Math.atan2(b.y, b.x) : -Math.PI/2; const i = garCount(b)-1; u.x = b.x + Math.cos(i*1.3)*b.r*.5; u.y = b.y + Math.sin(i*1.3)*b.r*.5;
@@ -5148,7 +5149,7 @@ function unitAI(u, dt){
   if (u.tx == null) u.patrol = false;
   if (u.k === 'mil' && u.tx == null && !u.gar && !u.mission && !u.garTo){
     u.pt = (u.pt ?? 3 + rnd()*8) - dt;
-    if (u.pt <= 0){ u.pt = 7 + rnd()*9; if (!nearestFoe(u, 120)){ const p = SQ_POST[u.sq] || {x:0, y:20}; u.tx = p.x + (rnd()-.5)*18; u.ty = p.y + (rnd()-.5)*18; u.patrol = true; } }
+    if (u.pt <= 0){ u.pt = 7 + rnd()*9; if (!nearestFoe(u, 120)){ const p = SQ_POST[u.sq] || {x:0, y:20}; u.tx = p.x + (rnd()-.5)*18; u.ty = p.y + (rnd()-.5)*18; u.patrol = true; if (NAV.ready && navAt(u.tx, u.ty) === 2){ const k = navNearWalk(u.tx, u.ty); if (k >= 0) [u.tx, u.ty] = navXY(k); } } }
   }
   if (u.k === 'mlrs') return mlrsFire(u);
   if (u.k === 'heli' && u.landed) return;
@@ -5168,7 +5169,7 @@ function carrierAI(u, dt){
   const s = G.sites.find(s => s.id === u.site);
   if (u.phase === 'go'){
     if (!s){ u.phase = 'back'; return; }
-    step(u, s.x + u.ox, s.y + u.oy, UT.car.spd*dt);
+    navStep(u, s.x + u.ox, s.y + u.oy, UT.car.spd*dt);
     if (dist(u, {x:s.x+u.ox, y:s.y+u.oy}) < 2){ u.phase = 'loot'; u.wait = 4; }
   } else if (u.phase === 'loot'){
     u.wait -= dt;
@@ -5188,7 +5189,7 @@ function carrierAI(u, dt){
       u.phase = 'back';
     }
   } else {
-    step(u, u.ox*.5, 12 + u.oy*.5, UT.car.spd*dt*1.1);
+    navStep(u, u.ox*.5, 12 + u.oy*.5, UT.car.spd*dt*1.1);
     if (Math.hypot(u.x - u.ox*.5, u.y - 12 - u.oy*.5) < 2){
       if (u.bag) gain(u.bag);
       u.gone = true; u.hp = 0; G.out--;
@@ -5220,7 +5221,7 @@ function foeAI(e, dt){
   if (!tgt) tgt = G.hq;
   if (!tgt) return;
   const d = dist(e, tgt) - (tgt.r || 0);
-  if (d > t.range*.85){ step(e, tgt.x, tgt.y, t.spd*dt); e.prone = false; }
+  if (d > t.range*.85){ navStep(e, tgt.x, tgt.y, t.spd*dt); e.prone = false; }
   else { e.ang = Math.atan2(tgt.y-e.y, tgt.x-e.x); e.prone = INF[e.k] && G.t - (e.hitT ?? -99) < 4; }
   if (d <= t.range && e.cd <= 0){
     e.cd = t.cd*(.85 + rnd()*.3);
@@ -5485,12 +5486,18 @@ function order(sel, p){
   const gb = garB(sel);
   if (gb){ gb.face = Math.atan2(p.y - gb.y, p.x - gb.x); G.mark = {x:p.x, y:p.y, life:1}; return; }
   const us = selUnits(sel); if (!us.length) return;
-  us.forEach((u,i) => { const a = i/us.length*PI2, r = us.length > 1 ? 7 : 0; u.tx = p.x + Math.cos(a)*r; u.ty = p.y + Math.sin(a)*r; u.patrol = false; u.mission = null; u.arrived = false; u.gar = null; u.garTo = null; });
+  us.forEach((u,i) => { const a = i/us.length*PI2, r = us.length > 1 ? 7 : 0; u.tx = p.x + Math.cos(a)*r; u.ty = p.y + Math.sin(a)*r; u.patrol = false; u.mission = null; u.arrived = false; u.gar = null; u.garTo = null; u.nav = null;
+    if (NAV.ready && GROUND[u.k] && navAt(u.tx, u.ty) === 2){ const k = navNearWalk(u.tx, u.ty); if (k >= 0) [u.tx, u.ty] = navXY(k); } });
   G.mark = {x:p.x, y:p.y, life:1};
 }
 function tryPlace(p){
   const k = G.placing, t = BT[k];
   if (!inTerr(p)) return log('우리 영역(본부 140m, 전초기지 90m, 굴복시킨 기지 120m) 안에만 지을 수 있습니다', 'w');
+  if (NAV.ready){
+    const poly = realBldAt(p.x, p.y);
+    if (poly && (k === 'house' || k === 'store')){ if (claimBuilding(k, poly) && !G.keys.shift){ G.placing = null; $('#hint').style.display = 'none'; } render(); return; }
+    if (poly || onRealBld(p.x, p.y, t.r)) return log('실제 건물 위에는 지을 수 없습니다. 도로나 공터를 고르세요' + (k === 'house' || k === 'store' ? '' : ' (숙소·창고는 건물을 눌러 고쳐 쓸 수 있어요)'), 'w');
+  }
   if (G.blds.some(b => dist(b,p) < b.r + t.r + 1)) return log('다른 건물과 겹칩니다', 'w');
   if (!pay({mat:t.cost})) return log('자재가 부족합니다', 'w');
   addB(k, Math.round(p.x), Math.round(p.y), false);
@@ -5931,7 +5938,7 @@ $('#panel').addEventListener('click', e => {
   const [a, p, q] = b.dataset.act.split(':');
   const base = () => G.bases.find(x => x.id === +p);
   hold = false;
-  if (a === 'place'){ G.placing = G.placing === p ? null : p; const h = $('#hint'); h.textContent = `${BT[p].n}: 지도에서 위치를 누르세요 (ESC 취소)`; h.style.display = G.placing ? 'block' : 'none'; }
+  if (a === 'place'){ G.placing = G.placing === p ? null : p; const h = $('#hint'); h.textContent = (p === 'house' || p === 'store') ? `${BT[p].n}: 근처 실제 건물을 누르면 고쳐 쓰고(자재 40%), 도로·공터를 누르면 새로 짓습니다 (ESC 취소)` : `${BT[p].n}: 도로나 공터를 누르세요. 실제 건물 위는 안 됩니다 (ESC 취소)`; h.style.display = G.placing ? 'block' : 'none'; }
   else if (a === 'role') setRole(p, +q);
   else if (a === 'send') sendParty(G.focus.o);
   else if (a === 'sendid') sendParty(G.sites.find(s => s.id === +p));
@@ -6242,6 +6249,7 @@ function makeHQFoot(b){
 }
 function makeBuilding(k, b){
   if (k === 'hq' && b && b.foot) return makeHQFoot(b);
+  if (b && b.claimed && b.foot) return makeClaimed(b);
   const M = R3.mats, g = new THREE.Group();
   if (k === 'hq'){
     g.add(P(G3.boxZ, M.concrete, 16, 13, 7.2)); g.add(P(G3.boxZ, M.slab, 16.6, 13.6, .5, 0, 0, 7.2));
@@ -6461,11 +6469,13 @@ function fallbackCity(){
       const w = 12 + hash(gx,gy,q+1)*14, d = 10 + hash(gx,gy,q+5)*12, hgt = 6 + hash(gx,gy,q+9)**2*34;
       const x = gx*C + (q%2 ? 13 : -13), y = gy*C + (q < 2 ? -13 : 13);
       if (Math.hypot(x, y) < 160 || avoid.some(o => Math.hypot(o.x-x, o.y-y) < 30)) continue;
-      m4.makeScale(w, d, hgt); m4.setPosition(x, y, 0); im.setMatrixAt(c, m4);
+      m4.makeScale(w, d, hgt); m4.setPosition(x, y, 0); im.setMatrixAt(c, m4); (R3.fbRects || (R3.fbRects = [])).push({x, y, w, d});
       const v = .5 + hash(gx,gy,q+20)*.3; im.setColorAt(c, col.setRGB(v*1.02, v, v*.9)); c++;
     }
   }
   im.count = c; grp.add(im);
+  { const hs = fbHouses(), hm = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({map:R3.mats.apt.map, roughness:.95, side:THREE.DoubleSide}), Math.max(1, hs.length)); let q = 0;
+    for (const h of hs){ m4.makeScale(h.w, h.d, h.h); m4.setPosition(h.x, h.y, 0); hm.setMatrixAt(q, m4); hm.setColorAt(q, col.setRGB(.75 + rnd()*.2, .7 + rnd()*.15, .62)); q++; } hm.count = q; grp.add(hm); R3.fbHouseMesh = hm; }
   return grp;
 }
 /* --- 안개 평면 --- */
@@ -6530,7 +6540,7 @@ function sync3D(){
   for (const b of G.blds){
     const m = obj('b'+b.id, () => makeBuilding(b.k, b)); m.position.set(b.x, b.y, 0);
     const p = b.done ? 1 : Math.max(.12, b.prog/BT[b.k].t);
-    m.scale.z = p; m.userData.scaf.visible = !b.done; if (!b.foot) m.userData.scaf.scale.z = (b.k === 'tower' ? 12 : 5)/p;
+    m.scale.z = b.claimed ? 1 : p; m.userData.scaf.visible = !b.done && !b.claimed; if (!b.foot) m.userData.scaf.scale.z = (b.k === 'tower' ? 12 : 5)/p;
     if (m.userData.flag) m.userData.flag.rotation.z = Math.sin(R3.t*3)*.15;
     if (m.userData.tur && b.ang != null) m.userData.tur.rotation.z = b.ang;
     if (m.userData.radar) m.userData.radar.rotation.z += .03;
@@ -6983,6 +6993,171 @@ function hqRoof(g, b){
   for (let i = 0; i < 10; i++){ const t = r(), side = r() < .5 ? y1 : y0, x = x0 + t*(x1 - x0), z = 2 + r()*(h - 4); g.add(P(G3.boxZ, M.white, .9, .5, .6, x*1.03, side*1.03 + (side > 0 ? .3 : -.3), z)); }
 }
 
+/* --- 길찾기: 실제 도로망 위로만 다니기, 실제 건물 위 건설 금지, 근처 건물 점거 --- */
+const NAV = {C:4, HE:REGION + 400, ready:false, polys:[], roadsN:0, bldN:0};
+NAV.N = Math.ceil(NAV.HE*2/NAV.C);
+const ROAD_W = {motorway:20, trunk:18, primary:16, secondary:14, tertiary:12, minor:8, residential:8, unclassified:8, service:6, busway:8, pedestrian:6, raceway:6, track:4, path:3};
+const COST = [5, 1, Infinity];   // 0 공터·모름, 1 도로, 2 건물
+const navIdx = (x, y) => { const i = Math.floor((x + NAV.HE)/NAV.C), j = Math.floor((y + NAV.HE)/NAV.C); return (i < 0 || j < 0 || i >= NAV.N || j >= NAV.N) ? -1 : j*NAV.N + i; };
+const navXY = k => [(k % NAV.N + .5)*NAV.C - NAV.HE, (Math.floor(k/NAV.N) + .5)*NAV.C - NAV.HE];
+const navAt = (x, y) => { const k = navIdx(x, y); return k < 0 ? 0 : NAV.g[k]; };
+function navMarkPoly(ring, code){
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of ring){ x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const C = NAV.C, N = NAV.N, HE = NAV.HE;
+  for (let j = Math.max(0, Math.floor((y0 + HE)/C)); j <= Math.min(N - 1, Math.floor((y1 + HE)/C)); j++)
+    for (let i = Math.max(0, Math.floor((x0 + HE)/C)); i <= Math.min(N - 1, Math.floor((x1 + HE)/C)); i++){
+      const cx = (i + .5)*C - HE, cy = (j + .5)*C - HE; if (inRing([cx, cy], ring)) NAV.g[j*N + i] = code; }
+}
+function navMarkLine(pts, w){
+  const r = Math.max(2.2, w/2), C = NAV.C;
+  for (let s = 0; s < pts.length - 1; s++){
+    const [ax, ay] = pts[s], [bx, by] = pts[s + 1], L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(L/(C*.5)));
+    for (let q = 0; q <= n; q++){ const x = ax + (bx - ax)*q/n, y = ay + (by - ay)*q/n;
+      for (let oy = -r; oy <= r; oy += C*.7) for (let ox = -r; ox <= r; ox += C*.7) if (ox*ox + oy*oy <= r*r){ const k = navIdx(x + ox, y + oy); if (k >= 0) NAV.g[k] = 1; } }
+  }
+}
+// 실제 지도 벡터 타일에서 도로와 건물을 읽어 격자로 만들기
+function buildNavReal(){
+  const map = R3.map; if (!map || !MP.tiles) return false;
+  const src = Object.keys(map.getStyle().sources).find(k => map.getStyle().sources[k].type === 'vector'); if (!src) return false;
+  let bl = [], rd = []; try { bl = map.querySourceFeatures(src, {sourceLayer:'building'}); rd = map.querySourceFeatures(src, {sourceLayer:'transportation'}); } catch (e){ return false; }
+  if (!rd.length) return false;
+  NAV.g = new Uint8Array(NAV.N*NAV.N); NAV.polys = [];
+  const loc = ([ln, la]) => { const p = MP.fromLL(la, ln); return [p.x, p.y]; }, seen = new Set();
+  for (const f of bl){
+    const g = f.geometry; const rings = g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : [];
+    for (const r0 of rings){ const ring = r0.slice(0, -1).map(loc); if (ring.length < 3) continue;
+      const [cx, cy] = ringCenter(ring), key = Math.round(cx) + ',' + Math.round(cy); if (seen.has(key)) continue; seen.add(key);
+      if (Math.abs(cx) > NAV.HE || Math.abs(cy) > NAV.HE) continue;
+      navMarkPoly(ring, 2); const area = polyArea(ring);
+      if (Math.hypot(cx, cy) < 700 && area > 40) NAV.polys.push({ring, cx, cy, area, h:+(f.properties.render_height || f.properties.height || 0) || Math.max(6, Math.sqrt(area)*.5)});
+    }
+  }
+  for (const f of rd){
+    const c = f.properties.class, w = ROAD_W[c] ?? (/rail|transit|ferry|aerialway/.test(c || '') ? 0 : 6); if (!w || f.properties.brunnel === 'tunnel') continue;
+    const g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+    for (const l of lines) navMarkLine(l.map(loc), w);
+  }
+  NAV.bldN = seen.size; NAV.roadsN = rd.length; return true;
+}
+// 가상 시가지(실제 지도가 없을 때): 60m 격자 도로와 상자 건물, 본부 근처의 작은 집들
+function fbHouses(){
+  if (NAV.fbh) return NAV.fbh; const out = [], r = srand(7 + Math.round(MP.lat0*1000));
+  for (let gx = -2; gx <= 2; gx++) for (let gy = -2; gy <= 2; gy++){ if (Math.abs(gx) < 1 && Math.abs(gy) < 1) continue;
+    for (let q = 0; q < 2; q++){ if (r() < .35) continue; const w = 9 + r()*6, d = 8 + r()*5, x = gx*60 + (q ? 12 : -12) + (r() - .5)*6, y = gy*60 + (r() - .5)*14;
+      if (Math.hypot(x, y) < 40 || [...G.sites, ...G.bases, ...G.items].some(o => Math.hypot(o.x - x, o.y - y) < 26)) continue;
+      out.push({x, y, w, d, h:6 + r()*10}); } }
+  return (NAV.fbh = out);
+}
+function buildNavFallback(){
+  NAV.g = new Uint8Array(NAV.N*NAV.N); NAV.polys = [];
+  const C = NAV.C, N = NAV.N, HE = NAV.HE;
+  for (const b of (R3.fbRects || [])) navMarkPoly([[b.x - b.w/2, b.y - b.d/2], [b.x + b.w/2, b.y - b.d/2], [b.x + b.w/2, b.y + b.d/2], [b.x - b.w/2, b.y + b.d/2]], 2);
+  for (const h of fbHouses()){ const ring = [[h.x - h.w/2, h.y - h.d/2], [h.x + h.w/2, h.y - h.d/2], [h.x + h.w/2, h.y + h.d/2], [h.x - h.w/2, h.y + h.d/2]]; navMarkPoly(ring, 2); NAV.polys.push({ring, cx:h.x, cy:h.y, area:h.w*h.d, h:h.h}); }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ const x = (i + .5)*C - HE, y = (j + .5)*C - HE, rx = ((x - 30)%60 + 90)%60 - 30, ry = ((y - 30)%60 + 90)%60 - 30; if (Math.abs(rx) < 6 || Math.abs(ry) < 6) NAV.g[j*N + i] = 1; }
+  return true;
+}
+function buildNav(){
+  const ok = MP.tiles ? buildNavReal() : (D3 ? buildNavFallback() : false);
+  if (!ok) return false;
+  // 본부 자리는 들어갈 수 있게 비우기
+  for (const b of G.blds) if (b.k === 'hq' || b.claimed) navClearBld(b);
+  NAV.field = navField(0, 12); NAV.ready = true; NAV.t = performance.now();
+  for (const o of [...G.units, ...G.foes]) o.nav = null;
+  return true;
+}
+function navClearBld(b){ const r = (b.r || 8) + 1; for (let y = -r; y <= r; y += NAV.C/2) for (let x = -r; x <= r; x += NAV.C/2){ const k = navIdx(b.x + x, b.y + y); if (k >= 0 && NAV.g[k] === 2) NAV.g[k] = 0; } }
+// 이진 힙
+function Heap(){ const k = [], v = []; return {k, v, push(key, val){ k.push(key); v.push(val); let i = k.length - 1; while (i){ const p = (i - 1) >> 1; if (v[p] <= v[i]) break; [k[p], k[i]] = [k[i], k[p]]; [v[p], v[i]] = [v[i], v[p]]; i = p; } },
+  pop(){ const top = k[0], lk = k.pop(), lv = v.pop(); if (k.length){ k[0] = lk; v[0] = lv; let i = 0; for (;;){ const l = 2*i + 1, r = l + 1; let m = i; if (l < k.length && v[l] < v[m]) m = l; if (r < k.length && v[r] < v[m]) m = r; if (m === i) break; [k[m], k[i]] = [k[i], k[m]]; [v[m], v[i]] = [v[i], v[m]]; i = m; } } return top; }, get n(){ return k.length; }}; }
+const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+// 본부까지의 거리 지도 (본부로 오는 적·귀환하는 시민이 따라감)
+function navField(tx, ty){
+  const N = NAV.N, f = new Float32Array(N*N).fill(Infinity), h = Heap(), s = navNearWalk(tx, ty); if (s < 0) return f;
+  f[s] = 0; h.push(s, 0);
+  while (h.n){ const k = h.pop(), i = k % N, j = (k - i)/N, fk = f[k];
+    for (const [di, dj, w] of NB){ const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue; const nk = nj*N + ni, c = COST[NAV.g[nk]]; if (c === Infinity) continue;
+      if (di && dj && (NAV.g[j*N + ni] === 2 || NAV.g[nj*N + i] === 2)) continue;
+      const nv = fk + w*c; if (nv < f[nk]){ f[nk] = nv; h.push(nk, nv); } } }
+  return f;
+}
+function navNearWalk(x, y){ let k = navIdx(x, y); if (k >= 0 && NAV.g[k] !== 2) return k;
+  for (let r = 1; r < 30; r++) for (let a = 0; a < 16; a++){ const kk = navIdx(x + Math.cos(a/16*PI2)*r*NAV.C, y + Math.sin(a/16*PI2)*r*NAV.C); if (kk >= 0 && NAV.g[kk] !== 2) return kk; } return -1; }
+// 두 점 사이가 막히지 않았는지 (roadOnly면 도로만)
+function navLOS(ax, ay, bx, by, roadOnly){
+  const L = Math.hypot(bx - ax, by - ay), n = Math.ceil(L/(NAV.C*.5));
+  for (let q = 1; q < n; q++){ const c = navAt(ax + (bx - ax)*q/n, ay + (by - ay)*q/n); if (c === 2 || (roadOnly && c !== 1)) return false; } return true;
+}
+let NAV_BUDGET = 0;
+function navPath(sx, sy, tx, ty){
+  const N = NAV.N, s = navNearWalk(sx, sy), t = navNearWalk(tx, ty); if (s < 0 || t < 0) return null;
+  const g = NAV.gs || (NAV.gs = new Float32Array(N*N)), st = NAV.st || (NAV.st = new Int32Array(N*N)), par = NAV.par || (NAV.par = new Int32Array(N*N));
+  const stamp = (NAV.stamp = (NAV.stamp || 0) + 1), [tX, tY] = [t % N, Math.floor(t/N)], hs = (i, j) => { const dx = Math.abs(i - tX), dy = Math.abs(j - tY); return (dx + dy - .586*Math.min(dx, dy)); };
+  const h = Heap(); g[s] = 0; st[s] = stamp; par[s] = -1; h.push(s, hs(s % N, Math.floor(s/N))); let it = 0;
+  while (h.n){ const k = h.pop(); if (k === t) break; if (++it > 90000) return null; const i = k % N, j = (k - i)/N, gk = g[k];
+    for (const [di, dj, w] of NB){ const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue; const nk = nj*N + ni, c = COST[NAV.g[nk]]; if (c === Infinity) continue;
+      if (di && dj && (NAV.g[j*N + ni] === 2 || NAV.g[nj*N + i] === 2)) continue;
+      const nv = gk + w*c; if (st[nk] !== stamp || nv < g[nk]){ st[nk] = stamp; g[nk] = nv; par[nk] = k; h.push(nk, nv + hs(ni, nj)); } } }
+  if (st[t] !== stamp) return null;
+  const cells = []; for (let k = t; k >= 0; k = par[k]) cells.push(k); cells.reverse();
+  // 꺾이는 곳만 남기고, 도로 위에서는 곧게 펴기
+  const pts = cells.map(navXY), out = []; let a = 0;
+  while (a < pts.length - 1){ const road = navAt(...pts[a]) === 1; let b = Math.min(pts.length - 1, a + (road ? 40 : 4));
+    while (b > a + 1 && !navLOS(pts[a][0], pts[a][1], pts[b][0], pts[b][1], road)) b--; out.push(pts[b]); a = b; }
+  return out.map(([x, y]) => ({x, y}));
+}
+const GROUND = {cmd:1, mil:1, ally:1, tank:1, mlrs:1, car:1, refu:1, scout:1, raider:1, soldier:1, apc:1};
+// 땅 위 부대 한 걸음: 가까우면 바로, 멀면 도로를 따라
+function navStep(o, tx, ty, d){
+  if (!NAV.ready || !GROUND[o.k] || Math.abs(o.x) > NAV.HE - 10 || Math.abs(o.y) > NAV.HE - 10) return step(o, tx, ty, d);
+  const D = Math.hypot(tx - o.x, ty - o.y);
+  if (D < 22 && navLOS(o.x, o.y, tx, ty, false)) { o.nav = null; return step(o, tx, ty, d); }
+  let P0 = o.nav;
+  if (!P0 || Math.hypot(P0.tx - tx, P0.ty - ty) > 8){
+    const toHQ = Math.hypot(tx, ty - 12) < 30 && NAV.field;
+    if (toHQ) P0 = o.nav = {tx, ty, hq:true};
+    else if (NAV_BUDGET > 0){ NAV_BUDGET--; const pts = navPath(o.x, o.y, tx, ty); P0 = o.nav = {tx, ty, pts:pts || [{x:tx, y:ty}], i:0}; }
+    else return 0;      // 이번 순간은 길 계산 차례를 기다림
+  }
+  if (P0.hq){   // 거리 지도를 따라 내려가기
+    const N = NAV.N; let k = navIdx(o.x, o.y); if (k < 0 || NAV.field[k] === Infinity) return step(o, tx, ty, d);
+    for (let q = 0; q < 5; q++){ const i = k % N, j = (k - i)/N; let best = k, bv = NAV.field[k];
+      for (const [di, dj] of NB){ const nk = (j + dj)*N + i + di; if (NAV.field[nk] < bv){ bv = NAV.field[nk]; best = nk; } } if (best === k) break; k = best; }
+    const [x, y] = navXY(k); if (NAV.field[k] < 2) return step(o, tx, ty, d); return step(o, x, y, d);
+  }
+  const p = P0.pts[P0.i] || {x:tx, y:ty};
+  if (Math.hypot(p.x - o.x, p.y - o.y) < 2 && P0.i < P0.pts.length){ P0.i++; }
+  const q = P0.pts[P0.i] || {x:tx, y:ty};
+  return step(o, q.x, q.y, d);
+}
+// 건설 자리 확인: 실제 건물 위인지
+function realBldAt(x, y){ if (!NAV.ready) return null; for (const p of NAV.polys) if (Math.abs(p.cx - x) < 60 && Math.abs(p.cy - y) < 60 && inRing([x, y], p.ring)) return p; return null; }
+function onRealBld(x, y, r){ if (!NAV.ready) return false; for (let a = 0; a < 9; a++){ const rr = a ? r*.7 : 0, c = navAt(x + Math.cos(a)*rr, y + Math.sin(a)*rr); if (c === 2) return true; } return false; }
+function claimBuilding(k, poly){
+  const t = BT[k], cost = Math.round(t.cost*.4);
+  if (G.blds.some(b => b.claimed && Math.hypot(b.x - poly.cx, b.y - poly.cy) < 3)) return log('이미 쓰고 있는 건물입니다', 'w');
+  if (!inTerr({x:poly.cx, y:poly.cy})) return log('우리 영역 안의 건물만 쓸 수 있습니다', 'w');
+  if (!pay({mat:cost})) return log('자재가 부족합니다', 'w');
+  const b = addB(k, poly.cx, poly.cy, false);
+  b.claimed = true; b.foot = poly.ring.map(([x, y]) => [x - poly.cx, y - poly.cy]); b.h = Math.min(40, poly.h || 9); b.r = Math.max(5, Math.min(20, Math.sqrt(poly.area)/2));
+  b.prog = (t.t || 20)*.55; b.hp = b.mhp = Math.round(t.hp*(1 + poly.area/300));
+  if (k === 'house') b.house = Math.round(Math.max(6, Math.min(36, poly.area/18 + b.h/3)));
+  b.name = k === 'house' ? (poly.area > 400 ? '점거한 아파트' : '점거한 주택') : '점거한 건물';
+  navClearBld(b);
+  log(`${b.name}을(를) ${t.n}(으)로 고쳐 씁니다: 자재 ${cost}${k === 'house' ? `, 수용 +${b.house}` : ''}`, 'g');
+  return b;
+}
+function makeClaimed(b){
+  const M = R3.mats, g = new THREE.Group(), h = b.h;
+  const body = new THREE.Mesh(topExtrude(b.foot, h), M.apt); body.scale.set(1.02, 1.02, 1); g.add(body);
+  const roof = new THREE.Mesh(topExtrude(b.foot, .4), M.slab); roof.position.z = h; roof.scale.set(1.04, 1.04, 1); g.add(roof);
+  g.add(P(G3.cylZ, M.dark, .05, .05, 4, 0, 0, h + 2)); g.userData.flag = P(G3.box, pmat(b.k === 'house' ? 0x6fbf4a : 0xe0b94a), 1.6, .05, 1, .8, 0, h + 3.5); g.add(g.userData.flag);
+  const ys = b.foot.map(p => p[1]), y1 = Math.max(...ys); sandbags(g, 0, y1 + 2, 4, 0, 2);
+  for (let i = 0; i < 3; i++) g.add(P(G3.boxZ, M.wood, 1.6, .15, 1.1, -2 + i*2, y1 + .3, 1 + i*2.2));   // 판자로 막은 창
+  g.userData.scaf = P(G3.boxZ, M.scaf, 1, 1, 1); g.userData.scaf.visible = false; g.add(g.userData.scaf);
+  return g;
+}
+
 /* --- MapLibre 초기화 --- */
 async function initML(la, ln, done){
   const blank = {version:8, sources:{}, layers:[{id:'bg', type:'background', paint:{'background-color':'#2b2f28'}}]};
@@ -7053,7 +7228,7 @@ function overlay3D(){
   for (const r of G.rescues) lb(r, `구조 요청 ${r.n}명`, '#9fd8ff', 10, 12);
   if (G.wreck && G.wreck.found) lb(G.wreck, '버려진 전차', '#ffb38a', 10, 12);
   for (const b of G.blds){ const [x,y] = S(b.x, b.y); if (x < -80 || y < -80 || x > W+80 || y > H+80) continue;
-    if (b.k === 'hq' || near) label((b.name ? b.name + ' · 본부' : BT[b.k].n) + (b.hmg ? ' · 중기관총' : ''), x, y + 6, '#ece8d6', 11);
+    if (b.k === 'hq' || near) label((b.k === 'hq' ? (b.name ? b.name + ' · ' : '') + '본부' : b.name ? b.name + ' · ' + BT[b.k].n : BT[b.k].n) + (b.hmg ? ' · 중기관총' : ''), x, y + 6, '#ece8d6', 11);
     hpBar(b, x, y - 34, 30); const n = garCount(b); if (n) label(`주둔 ${n}/${garCap(b)}`, x, y - 52, '#d8f0c8', 11);
     if (!b.done) label(`공사 ${Math.floor(b.prog/BT[b.k].t*100)}%`, x, y - 20, '#ffb38a', 11); }
   for (const b of G.blds) if (garCount(b)) drawArc(b);
@@ -7062,6 +7237,10 @@ function overlay3D(){
     else ring(gb.x, gb.y, (gb.r || 6) + 2, '#ffd24d', 3);
     ring(gb.x, gb.y, (gb.r || 6) + 3 + pu*8, `rgba(255,210,77,${1 - pu})`, 2);
     const [lx, ly] = S(gb.x, gb.y); label(`주둔 부대 선택됨 · ${garCount(gb)}명 · 땅을 눌러 방향 돌리기`, lx, ly + 24, '#ffd24d', 12); } }
+  // 선택한 부대가 갈 길(도로를 따라) 점선으로 보여 주기
+  if (G.sel != null && !garB(G.sel)) for (const u of selUnits(G.sel)){ const P0 = u.nav; if (!P0 || !P0.pts || u.tx == null) continue;
+    cx.setLineDash([6, 6]); cx.strokeStyle = 'rgba(255,210,77,.75)'; cx.lineWidth = 2; cx.beginPath(); const [a0, b0] = S(u.x, u.y); cx.moveTo(a0, b0);
+    for (let q = P0.i; q < P0.pts.length; q++){ const [px, py] = S(P0.pts[q].x, P0.pts[q].y); cx.lineTo(px, py); } const [ex, ey] = S(u.tx, u.ty); cx.lineTo(ex, ey); cx.stroke(); cx.setLineDash([]); }
   const selSet = new Set(selUnits(G.sel));
   for (const u of G.units){ if (u.gar) continue; const [x,y] = S(u.x, u.y), big = ['tank','mlrs','heli'].includes(u.k), up = u.k === 'heli' && !u.landed ? 50 : UT[u.k].fly ? 20 : 0;
     if (selSet.has(u)) ring(u.x, u.y, big ? 7 : 2.4, '#ffd24d', 2);
@@ -7069,7 +7248,7 @@ function overlay3D(){
     if (u.k === 'cmd') label('지휘관', x, y + 4, '#ffd24d', 11);
     if (big) label({tank:`전차 Lv${u.lvl}`, mlrs:'다연장로켓', heli:'공격 헬기'}[u.k], x, y + 8, selSet.has(u) ? '#ffd24d' : '#ece8d6', 11);
     if (u.k === 'mil' && near) label(String(u.sq), x, y - 32, '#d8f0c8', 10);
-    if (selSet.has(u) && u.tx != null){ const [a,b2] = S(u.tx, u.ty); cx.strokeStyle = '#ffd24d77'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(x,y); cx.lineTo(a,b2); cx.stroke(); } }
+    if (selSet.has(u) && u.tx != null && !(u.nav && u.nav.pts)){ const [a,b2] = S(u.tx, u.ty); cx.strokeStyle = '#ffd24d77'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(x,y); cx.lineTo(a,b2); cx.stroke(); } }
   for (const e of G.foes) if (e.vis){ const [x,y] = S(e.x, e.y); hpBar(e, x, y - (e.k === 'apc' ? 28 : e.k === 'edrone' ? 30 : 16), e.k === 'apc' ? 22 : 12); }
   if (G.mark) ring(G.mark.x, G.mark.y, 5 + (1-G.mark.life)*5, `rgba(143,207,106,${G.mark.life})`, 2);
   if (G.placing && G.hover){ const t = BT[G.placing], bad = !inTerr(G.hover) || G.blds.some(b => dist(b, G.hover) < b.r + t.r + 1) || G.res.mat < t.cost; ring(G.hover.x, G.hover.y, t.r, bad ? '#ff4d4d' : '#ffd24d', 3); if (t.range) ring(G.hover.x, G.hover.y, t.range, '#ffffff55', 1.5); }
