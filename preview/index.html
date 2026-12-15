@@ -177,7 +177,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
 <div id="log"></div>
 <div id="loghist"></div>
 <div id="cmdbar" class="hide"></div>
-<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v15 · 12/15</div>
+<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v15.1 · 12/15</div>
 <div id="warn"></div>
 <div id="hint"></div>
 
@@ -209,7 +209,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
    <input id="kkey" placeholder="카카오 JavaScript 키" autocomplete="off" spellcheck="false">
    <div class="btns"><button id="kSave">저장</button><button id="kDel">지우기</button></div>
   </details>
-  <p class="note" style="color:#ffd24d">버전: 미리보기 v15 · 12/15</p>
+  <p class="note" style="color:#ffd24d">버전: 미리보기 v15.1 · 12/15</p>
   <p class="note" id="sNote">지도: OpenStreetMap (카카오 키를 넣으면 카카오맵으로 전환)</p>
  </div>
 </div>
@@ -6162,7 +6162,9 @@ function tabDiplo(){
 }
 
 $('#panel').addEventListener('pointerdown', () => hold = true);
-addEventListener('pointerup', () => { if (hold){ hold = false; setTimeout(render, 0); } });
+// 터치에서는 click이 pointerup 뒤에 오므로, 그 사이에 패널을 다시 그리면 버튼 누름이 사라짐 → 잠시 기다렸다 그리기
+let holdT = 0; addEventListener('pointerup', () => { if (hold){ clearTimeout(holdT); holdT = setTimeout(() => { if (hold){ hold = false; render(); } }, 450); } });
+addEventListener('pointercancel', () => { clearTimeout(holdT); holdT = setTimeout(() => { hold = false; }, 450); });
 $('#panel').addEventListener('click', e => {
   const tb = e.target.closest('[data-tab]'); if (tb){ const pn = $('#panel'); if (MOB()){ if (pn.classList.contains('min')) panelMin(false); else if (G.tab === tb.dataset.tab) panelMin(true); } G.tab = tb.dataset.tab; hold = false; render(); return; }
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
