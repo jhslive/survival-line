@@ -85,6 +85,24 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
 }
 @media (prefers-reduced-motion:reduce){#log div{transition:none}}
 :root{--pb:42vh}
+#hud{gap:4px 12px}
+#hud .day small{font-size:13px}
+.r em{font-style:normal;font-size:14px;margin-right:1px}
+.r{gap:2px}
+#panel{bottom:auto;max-height:calc(100vh - 76px)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin:4px 0 8px}
+.bc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:72px;padding:6px 2px;font-size:13px;font-weight:700;line-height:1.15}
+.bc i{font-style:normal;font-size:24px;line-height:1.1}
+.bc small{font-size:11.5px;font-weight:400;color:var(--dim)}
+.bc.on{background:var(--acc);color:#1b1208;border-color:var(--acc)} .bc.on small{color:#1b1208}
+.bdesc{background:#ffffff0d;border-radius:8px;padding:7px 9px} .bdesc b{display:inline;color:var(--ink)}
+.intel{background:#3a2a14cc;border:1px solid #8a6a3a;border-radius:8px;padding:7px 9px;margin-bottom:8px} .intel b{display:block;font-size:13px;color:#ffd98a} .intel small{display:block;font-size:12.5px;color:#e8dcc0;margin-top:2px} .intel .dim{color:var(--dim);font-size:11.5px}
+#log{width:min(340px,calc(100vw - 380px))}
+#log div{font-size:12.5px}
+#loghist{display:none;position:fixed;z-index:700;right:60px;top:80px;width:min(380px,calc(100vw - 80px));max-height:60vh;overflow:auto;background:#20251cf4;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+#loghist button{float:right;min-height:30px;padding:0 10px}
+#loghist div{padding:4px 0;border-bottom:1px solid #ffffff10} #loghist div small{color:var(--dim);margin-right:4px} #loghist .w{color:#ffb0a0} #loghist .g{color:#c8e8b0}
+#ver{opacity:.5}
 #grab{display:none}
 #cmdbar{display:none}
 @media (max-width:760px){
@@ -107,7 +125,10 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
  #cmdbar .x{background:#5a0f0fe6;border-color:var(--bad)}
  #log{bottom:calc(var(--pb) + 56px);left:8px;right:auto;width:calc(100vw - 64px)}
  #log div{font-size:12px;padding:3px 7px}
- #log div:nth-last-child(n+3){display:none}
+ #log div:nth-last-child(n+2){display:none}
+ #panel{bottom:0;max-height:62vh}
+ #loghist{top:auto;bottom:calc(var(--pb) + 56px);right:52px}
+ .r em{font-size:12px}
  #hint{bottom:calc(var(--pb) + 56px);max-width:calc(100vw - 70px);font-size:13px;text-align:center}
  #side{top:auto;bottom:calc(var(--pb) + 56px);right:6px;gap:5px}
  #side button{width:40px;height:40px} #side #rotL,#side #rotR{display:none}
@@ -151,10 +172,12 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
  <button id="rotR" class="d3" title="오른쪽으로 회전 (E)">⟳</button>
  <button id="tilt" class="d3" title="기울기 전환">3D</button>
  <button id="close" class="d3" title="병사 가까이 보기 (V)">👁</button>
+ <button id="hist" title="지난 알림">📜</button>
 </div>
 <div id="log"></div>
+<div id="loghist"></div>
 <div id="cmdbar" class="hide"></div>
-<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v14 · 12/15</div>
+<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v15 · 12/15</div>
 <div id="warn"></div>
 <div id="hint"></div>
 
@@ -186,7 +209,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
    <input id="kkey" placeholder="카카오 JavaScript 키" autocomplete="off" spellcheck="false">
    <div class="btns"><button id="kSave">저장</button><button id="kDel">지우기</button></div>
   </details>
-  <p class="note" style="color:#ffd24d">버전: 미리보기 v14 · 12/15</p>
+  <p class="note" style="color:#ffd24d">버전: 미리보기 v15 · 12/15</p>
   <p class="note" id="sNote">지도: OpenStreetMap (카카오 키를 넣으면 카카오맵으로 전환)</p>
  </div>
 </div>
@@ -4508,6 +4531,11 @@ window.SkeletonClone = clone;
 })();
 </script>
 <script>
+window.showErr = function(m){ let d = document.getElementById('errbox'); if (!d){ d = document.createElement('div'); d.id = 'errbox'; d.style.cssText = 'position:fixed;z-index:2000;left:8px;top:calc(env(safe-area-inset-top) + 56px);max-width:70vw;background:#5a0f0fee;color:#fff;font:12px/1.35 sans-serif;padding:6px 9px;border-radius:6px;pointer-events:auto'; d.onclick = () => d.style.display = 'none'; document.body.appendChild(d); } d.textContent = '⚠ 오류(눌러서 닫기): ' + String(m).slice(0, 220); d.style.display = 'block'; };
+addEventListener('error', e => showErr((e.message || e) + (e.lineno ? ' @' + e.lineno + ':' + e.colno : '')));
+addEventListener('unhandledrejection', e => showErr('promise: ' + (e.reason && e.reason.message || e.reason)));
+</script>
+<script>
 {
 /* ===== 설정 =====
    카카오맵을 쓰려면 developers.kakao.com 에서 앱을 만들고
@@ -4537,6 +4565,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 
 /* ===== 데이터 ===== */
 const RES = {water:['물','#4aa3ff'], food:['식량','#e0b94a'], power:['전력','#ffe14d'], fuel:['휘발유','#ff8a3d'], mat:['자재','#b0a48a'], ammo:['탄약','#d9d9d9']};
+const RICON = {water:'💧', food:'🍞', power:'⚡', fuel:'⛽', mat:'🧱', ammo:'🎯'};
+const BICON = {wall:'🚧', pump:'🚰', farm:'🌱', house:'🏠', gen:'🔋', tower:'🗼', store:'📦', bunker:'🛡️', garage:'🔧', aa:'📡', check:'🛂', outpost:'🚩'};
 const BT = {
  hq:{n:'본부',hp:700,house:12,pw:2,r:10,c:'#c9b27a'},
  wall:{n:'바리케이드',cost:10,hp:240,r:5,t:8,c:'#8d8670',d:'적의 발을 묶는 방벽. 적은 가까운 구조물부터 공격한다.'},
@@ -4942,12 +4972,17 @@ function pay(cost){ for (const k in cost) if (G.res[k] < cost[k]) return false; 
 function gain(obj){ const c = caps(); for (const k in obj) G.res[k] = Math.min(c[k], G.res[k] + obj[k]); }
 
 /* ===== 로그 / 알림 ===== */
+const LOGH = [];
 function log(msg, cls){
   const el = document.createElement('div'); el.textContent = msg; if (cls) el.className = cls;
   const box = $('#log'); box.appendChild(el);
-  while (box.children.length > 6) box.firstChild.remove();
-  setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 1000); }, 9000);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 1000); }, 6000);
+  const h = (6 + ((window.G ? G.t : 0) % DAY_LEN)/DAY_LEN*24) % 24;
+  LOGH.unshift({t:`${typeof G !== 'undefined' && G ? G.lastDay || 1 : 1}일 ${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h%1*60)).padStart(2, '0')}`, msg, cls}); LOGH.length = Math.min(LOGH.length, 60);
+  const hb = document.getElementById('loghist'); if (hb && hb.style.display === 'block') showLogHist(true);
 }
+function showLogHist(on){ const hb = $('#loghist'); hb.style.display = on ? 'block' : 'none'; if (on) hb.innerHTML = `<b>📜 지난 알림</b><button data-x>닫기</button>` + LOGH.map(l => `<div class="${l.cls || ''}"><small>${l.t}</small> ${esc(l.msg)}</div>`).join(''); }
 let warnT = 0;
 function warn(msg){ const w = $('#warn'); w.textContent = msg; w.style.display = 'block'; clearTimeout(warnT); warnT = setTimeout(() => w.style.display = 'none', 6000); }
 
@@ -5123,7 +5158,7 @@ function duskFlares(){
 }
 function intelHTML(){
   const w = G.incoming; if (!w || !w.intel || !w.intel.length) return '';
-  return `<h4>오늘 밤 정보</h4>` + w.intel.map(t => `<small class="note">· ${esc(t)}</small>`).join('') + `<small class="note">단서는 틀릴 수 있습니다. 정찰병이나 분대를 의심 가는 쪽 300m 근처로 보내면 확인할 수 있습니다.</small>`;
+  return `<div class="intel"><b>🔎 오늘 밤 습격 단서</b>` + w.intel.map(t => `<small>· ${esc(t)}</small>`).join('') + `<small class="dim">틀릴 수 있어요 · 그쪽 300m에 정찰을 보내면 확인</small></div>`;
 }
 
 function prepWave(day){
@@ -5994,7 +6029,7 @@ function cmdBar(){
   const sig = items.map(i => i.join()).join('|') + '#' + G.sel + '#' + act + '#' + tip + '#' + !!G.follow + '#' + rec.join() + '#' + G.placing + '#' + Math.floor(G.res.mat/5);
   if (sig === cmdSig) return; cmdSig = sig;
   el.innerHTML = (act ? `<button class="x" data-cmd="x">✕ 취소${tip ? `<small>${tip}</small>` : ''}</button>` : '') +
-    rec.map(k => `<button data-cmd="b:${k}" class="${G.placing === k ? 'on' : ''}"${G.res.mat < BT[k].cost*((k === 'house' || k === 'store') ? .4 : 1) ? ' disabled' : ''}>🔨${BT[k].n}<small>자재 ${BT[k].cost}</small></button>`).join('') +
+    rec.map(k => `<button data-cmd="b:${k}" class="${G.placing === k ? 'on' : ''}"${G.res.mat < BT[k].cost*((k === 'house' || k === 'store') ? .4 : 1) ? ' disabled' : ''}>${BICON[k]}${BT[k].n}<small>🧱${BT[k].cost}</small></button>`).join('') +
     items.map(([k, n, sub]) => `<button data-cmd="${k}" class="${String(G.sel) === k ? 'on' : ''}">${n}${sub ? `<small>${sub}</small>` : ''}</button>`).join('') +
     (G.sel != null && G.sel !== 'drone' ? `<button data-cmd="f" class="${G.follow ? 'on' : ''}">따라가기</button>` : '') +
     (D3 ? `<button data-cmd="v">가까이</button>` : '');
@@ -6003,23 +6038,26 @@ document.getElementById('cmdbar').addEventListener('click', e => {
   const b = e.target.closest('[data-cmd]'); if (!b || !G) return; const k = b.dataset.cmd;
   if (k === 'x'){ G.scoutPick = false; G.placing = null; G.sel = null; G.focus = null; $('#hint').style.display = 'none'; }
   else if (k === 'f') G.follow = !G.follow;
-  else if (k.startsWith('b:')){ const t = k.slice(2); G.placing = G.placing === t ? null : t; G.sel = null; G.scoutPick = false; const h = $('#hint'); h.textContent = `${BT[t].n}: 도로나 공터를 누르세요 · 계속 놓을 수 있어요`; h.style.display = G.placing ? 'block' : 'none'; }
+  else if (k.startsWith('b:')){ const t = k.slice(2); G.placing = G.placing === t ? null : t; G.sel = null; G.scoutPick = false; const h = $('#hint'); h.textContent = `${BICON[t]} ${BT[t].n}: 도로·공터를 누르세요`; clearTimeout(window.__hintT); window.__hintT = setTimeout(() => h.style.display = 'none', 3500); h.style.display = G.placing ? 'block' : 'none'; }
   else if (k === 'v'){ closeUp(); return; }
   else { const v = /^[123]$/.test(k) ? +k : k; G.sel = G.sel === v ? null : v; G.focus = null;
     if (G.sel != null && !G.follow){ const u = selUnits(G.sel)[0]; if (u && !onScreen(u)){ const [la, ln] = MP.toLL(u.x, u.y); MP.center(la, ln, true); } } }
   render();
 });
+document.getElementById('hist').onclick = () => showLogHist($('#loghist').style.display !== 'block');
+document.getElementById('loghist').addEventListener('click', e => { if (e.target.closest('[data-x]')) showLogHist(false); });
 document.getElementById('grab').addEventListener('click', () => panelMin(!$('#panel').classList.contains('min')));
 
 function hud(){
   cmdBar();
   const day = G.mode === 'classic' ? Math.min(G.lastDay, WIN_DAY) : G.lastDay, h = (6 + (G.t % DAY_LEN)/DAY_LEN*24) % 24;
-  $('#day').innerHTML = `${day}일차<small>${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')} · ${G.wx ? WX[G.wx.k].i + ' ' + WX[G.wx.k].n + ' · ' : ''}${G.mode === 'classic' ? `휴전까지 ${WIN_DAY-day+1}일` : `패권 ${held()}/${G.bases.length}`} · 명성 ${Math.floor(G.fame)} (${fameTier()})</small>`;
+  $('#day').innerHTML = `${day}일차<small>${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')} · ${G.wx ? ' ' + WX[G.wx.k].i : ''} ${G.mode === 'classic' ? `🕊${WIN_DAY-day+1}일` : `🏴${held()}/${G.bases.length}`} ⭐${Math.floor(G.fame)}</small>`; $('#day').title = `${G.mode === 'classic' ? '휴전까지 ' + (WIN_DAY-day+1) + '일' : '지역 패권 ' + held() + '/' + G.bases.length} · 명성 ${Math.floor(G.fame)} (${fameTier()})`;
   const c = caps(), use = {water:G.pop, food:G.pop};
   $('#res').innerHTML = Object.entries(RES).map(([k,[n,col]]) => {
     const v = G.res[k], low = (use[k] && v < use[k]*2) || (k==='power' && G.lastDay >= GRID_DAY && v < 10) || (k==='ammo' && v < 10);
-    return `<div class="r${low ? ' low' : ''}" title="${n} (최대 ${c[k]})"><i style="background:${col}"></i>${n} ${Math.floor(v)}${k==='power' && G.lastDay < GRID_DAY ? '<span>전력망</span>' : ''}</div>`;
-  }).join('') + `<div class="r"><i style="background:#ece8d6;border-radius:50%"></i>시민 ${G.pop}<span>/${housing()}</span></div>`;
+    const grid = k === 'power' && G.lastDay < GRID_DAY;
+    return `<div class="r${low ? ' low' : ''}" title="${n} ${Math.floor(v)} (최대 ${c[k]})${grid ? ' · 아직 전력망이 살아 있음' : ''}"><em>${grid ? '🔌' : RICON[k]}</em>${Math.floor(v)}</div>`;
+  }).join('') + `<div class="r" title="시민 ${G.pop} / 수용 ${housing()}"><em>👥</em>${G.pop}<span>/${housing()}</span></div>`;
 }
 let hold = false;
 function render(){
@@ -6060,9 +6098,11 @@ function focusHTML(fo){
 }
 function tabBuild(){
   const q = G.blds.filter(b => !b.done);
-  return `${intelHTML()}<small class="note">건물을 고른 뒤 지도에서 위치를 누르세요. 점선 원이 우리 영역입니다. 전초기지를 영역 끝에 지으면 그 주변 90m가 새 영역이 되고, 굴복시킨 기지 주변 120m도 영역이 됩니다. 한 번 고르면 계속 놓을 수 있고, ✕ 취소·ESC·우클릭으로 끝냅니다.</small>` +
+  const sel = G.placing && BT[G.placing];
+  return intelHTML() + `<div class="bgrid">` +
     Object.entries(BT).filter(([k]) => k !== 'hq').map(([k,t]) =>
-      `<div class="row"><div class="t"><b>${t.n} <small style="display:inline">자재 ${t.cost}</small></b><small>${t.d}</small></div>${btn('place:'+k, G.placing===k ? '배치 중' : '배치', G.res.mat < t.cost, G.placing===k ? 'on' : '')}</div>`).join('') +
+      `<button class="bc${G.placing===k ? ' on' : ''}" data-act="place:${k}"${G.res.mat < t.cost*((k === 'house' || k === 'store') ? .4 : 1) ? ' disabled' : ''} title="${t.d}"><i>${BICON[k] || '🏗'}</i>${t.n}<small>🧱${t.cost}</small></button>`).join('') + `</div>` +
+    (sel ? `<small class="note bdesc"><b>${BICON[G.placing] || ''} ${sel.n}</b> ${sel.d}<br>지도를 누를 때마다 하나씩 지어요 · ✕로 끝내기</small>` : `<small class="note">점선 원 안의 도로·공터에 지을 수 있어요</small>`) +
     (q.length ? `<h4>공사 중 (건설 담당 ${G.roles.build}명)</h4>` + q.map(b => `<div class="row"><div class="t">${BT[b.k].n}<div class="bar"><i style="width:${b.prog/BT[b.k].t*100}%"></i></div></div></div>`).join('') : '');
 }
 function tabPeople(){
@@ -6130,7 +6170,7 @@ $('#panel').addEventListener('click', e => {
   const base = () => G.bases.find(x => x.id === +p);
   hold = false;
   if (MOB() && ['place','scout','sel','raid'].includes(a)) setTimeout(() => panelMin(true), 0);
-  if (a === 'place'){ G.placing = G.placing === p ? null : p; const h = $('#hint'); h.textContent = (p === 'house' || p === 'store') ? `${BT[p].n}: 근처 실제 건물을 누르면 고쳐 쓰고(자재 40%), 도로·공터를 누르면 새로 짓습니다 · 계속 놓을 수 있어요` : `${BT[p].n}: 도로나 공터를 누르세요. 실제 건물 위는 안 됩니다 · 계속 놓을 수 있어요`; h.style.display = G.placing ? 'block' : 'none'; }
+  if (a === 'place'){ G.placing = G.placing === p ? null : p; const h = $('#hint'); h.textContent = (p === 'house' || p === 'store') ? `${BICON[p]} ${BT[p].n}: 빈 건물을 누르면 고쳐 쓰기(자재 40%)` : `${BICON[p]} ${BT[p].n}: 도로·공터를 누르세요`; clearTimeout(window.__hintT); window.__hintT = setTimeout(() => { if (!G.scoutPick) h.style.display = 'none'; }, 3500); h.style.display = G.placing ? 'block' : 'none'; }
   else if (a === 'role') setRole(p, +q);
   else if (a === 'send') sendParty(G.focus.o);
   else if (a === 'sendid') sendParty(G.sites.find(s => s.id === +p));
@@ -7447,14 +7487,17 @@ async function initML(la, ln, done){
       }
     }
     map.addLayer({id:'game3d', type:'custom', renderingMode:'3d',
-      onAdd(m, gl){ R3.r = new THREE.WebGLRenderer({canvas:m.getCanvas(), context:gl, antialias:true}); R3.r.autoClear = false; },
+      onAdd(m, gl){ try { R3.r = new THREE.WebGLRenderer({canvas:m.getCanvas(), context:gl, antialias:true}); R3.r.autoClear = false; } catch (e) { showErr('3D 시작 실패: ' + e.message); }
+        m.getCanvas().addEventListener('webglcontextlost', () => showErr('WebGL 컨텍스트가 끊겼습니다 (메모리 부족일 수 있음)')); },
       render(gl, matrix){
-        if (!G) return;
-        if (!R3.ready) initScene();
-        sync3D();
-        const cam = R3.cam || (R3.cam = new THREE.Camera());
-        cam.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(R3.model); R3.mvp = cam.projectionMatrix;
-        R3.r.resetState(); R3.r.render(R3.back, cam); R3.r.render(R3.front, cam);
+        if (!G || !R3.r) return;
+        try {
+          if (!R3.ready) initScene();
+          sync3D();
+          const cam = R3.cam || (R3.cam = new THREE.Camera());
+          cam.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(R3.model); R3.mvp = cam.projectionMatrix;
+          R3.r.resetState(); R3.r.render(R3.back, cam); R3.r.render(R3.front, cam);
+        } catch (e) { R3.errN = (R3.errN || 0) + 1; if (R3.errN < 4) showErr('3D: ' + e.message + ' ' + String(e.stack || '').split('\n').slice(0, 3).join(' | ').slice(0, 200)); }
         map.triggerRepaint();
       }});
     done();
@@ -7480,7 +7523,7 @@ function overlay3D(){
   for (const r of G.rescues) lb(r, `구조 요청 ${r.n}명`, '#9fd8ff', 10, 12);
   if (G.wreck && G.wreck.found) lb(G.wreck, '버려진 전차', '#ffb38a', 10, 12);
   for (const b of G.blds){ const [x,y] = S(b.x, b.y); if (x < -80 || y < -80 || x > W+80 || y > H+80) continue;
-    if (b.k === 'hq' || near) label((b.k === 'hq' ? (b.name ? b.name + ' · ' : '') + '본부' : b.name ? b.name + ' · ' + BT[b.k].n : BT[b.k].n) + (b.hmg ? ' · 중기관총' : ''), x, y + 6, '#ece8d6', 11);
+    if (b.k === 'hq' || PPM > 1.6) label((b.k === 'hq' ? '본부' : (BICON[b.k] || '') + BT[b.k].n) + (b.hmg ? ' ·MG' : ''), x, y + 6, '#ece8d6', 11);
     hpBar(b, x, y - 34, 30); const n = garCount(b); if (n) label(`주둔 ${n}/${garCap(b)}`, x, y - 52, '#d8f0c8', 11);
     if (!b.done) label(`공사 ${Math.floor(b.prog/BT[b.k].t*100)}%`, x, y - 20, '#ffb38a', 11); }
   for (const b of G.blds) if (garCount(b)) drawArc(b);
@@ -7488,7 +7531,7 @@ function overlay3D(){
     if (gb.foot){ cx.beginPath(); gb.foot.forEach(([fx, fy], j) => { const [px, py] = S(gb.x + fx*1.12, gb.y + fy*1.12); j ? cx.lineTo(px, py) : cx.moveTo(px, py); }); cx.closePath(); cx.strokeStyle = '#ffd24d'; cx.lineWidth = 3; cx.stroke(); }
     else ring(gb.x, gb.y, (gb.r || 6) + 2, '#ffd24d', 3);
     ring(gb.x, gb.y, (gb.r || 6) + 3 + pu*8, `rgba(255,210,77,${1 - pu})`, 2);
-    const [lx, ly] = S(gb.x, gb.y); label(`주둔 부대 선택됨 · ${garCount(gb)}명 · 땅을 눌러 방향 돌리기`, lx, ly + 24, '#ffd24d', 12); } }
+    const [lx, ly] = S(gb.x, gb.y); label(`주둔 ${garCount(gb)}명 · 땅을 눌러 방향`, lx, ly + 24, '#ffd24d', 12); } }
   // 선택한 부대가 갈 길(도로를 따라) 점선으로 보여 주기
   if (G.sel != null && !garB(G.sel)) for (const u of selUnits(G.sel)){ const P0 = u.nav; if (!P0 || !P0.pts || u.tx == null) continue;
     cx.setLineDash([6, 6]); cx.strokeStyle = 'rgba(255,210,77,.75)'; cx.lineWidth = 2; cx.beginPath(); const [a0, b0] = S(u.x, u.y); cx.moveTo(a0, b0);
