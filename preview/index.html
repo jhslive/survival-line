@@ -81,13 +81,39 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
 .maplibregl-ctrl-attrib{background:rgba(20,22,18,.7)!important;color:#bbb!important}
 .maplibregl-ctrl-attrib a{color:#ddd!important}
 @media (max-width:760px){
- #panel{left:0;right:0;width:auto;top:auto;bottom:0;height:42vh;border-radius:12px 12px 0 0}
- #log{bottom:calc(42vh + 8px);width:calc(100vw - 20px)}
- #hint{bottom:calc(42vh + 12px)}
- #spd{margin-left:0}
- #side{top:auto;bottom:calc(42vh + 70px)}
+ #panel{left:0;right:0;width:auto;top:auto;bottom:0;border-radius:12px 12px 0 0}
 }
 @media (prefers-reduced-motion:reduce){#log div{transition:none}}
+:root{--pb:42vh}
+#grab{display:none}
+#cmdbar{display:none}
+@media (max-width:760px){
+ #hud{padding:5px 8px calc(5px);gap:3px 8px;padding-top:calc(5px + env(safe-area-inset-top))}
+ #hud .day{font-size:17px} #hud .day small{font-size:11.5px;margin-left:4px}
+ #res{gap:1px 8px;font-size:12px;order:3;width:100%} .r i{width:8px;height:8px} .r span{font-size:11px}
+ #spd{margin-left:auto;gap:3px} #spd button{min-width:34px;min-height:30px;padding:0 6px;font-size:13px}
+ #panel{height:var(--ph,42vh);max-height:62vh;padding-bottom:env(safe-area-inset-bottom);transition:height .2s}
+ #panel.min{height:auto} #panel.min #body{display:none} #panel.min #focus{max-height:28vh;overflow:auto}
+ #focus{padding:8px 12px}
+ #grab{display:block;height:18px;flex:none;position:relative;cursor:pointer;touch-action:none}
+ #grab:after{content:"";position:absolute;left:50%;top:6px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#ffffff40}
+ #tabs button{min-height:40px}
+ #cmdbar{display:flex;position:fixed;z-index:610;left:0;right:0;bottom:calc(var(--pb) + 6px);gap:6px;padding:0 8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ #cmdbar::-webkit-scrollbar{display:none}
+ #cmdbar button{flex:none;min-height:42px;min-width:48px;padding:0 10px;font-size:14px;font-weight:700;background:#20251cee;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+ #cmdbar button.on{background:var(--acc);color:#1b1208;border-color:var(--acc)}
+ #cmdbar button small{display:block;font-size:10.5px;font-weight:400;opacity:.8;line-height:1}
+ #cmdbar button:disabled{opacity:.45}
+ #cmdbar .x{background:#5a0f0fe6;border-color:var(--bad)}
+ #log{bottom:calc(var(--pb) + 56px);left:8px;right:auto;width:calc(100vw - 64px)}
+ #log div{font-size:12px;padding:3px 7px}
+ #log div:nth-last-child(n+3){display:none}
+ #hint{bottom:calc(var(--pb) + 56px);max-width:calc(100vw - 70px);font-size:13px;text-align:center}
+ #side{top:auto;bottom:calc(var(--pb) + 56px);right:6px;gap:5px}
+ #side button{width:40px;height:40px} #side #rotL,#side #rotR{display:none}
+ #warn{top:auto;bottom:calc(var(--pb) + 110px);font-size:14px}
+ #ver{display:none}
+}
 </style>
 </head>
 <body>
@@ -106,6 +132,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
 </header>
 
 <aside id="panel" class="hide">
+ <div id="grab" title="패널 접기/펴기"></div>
  <div id="focus"></div>
  <nav id="tabs">
   <button data-tab="build" class="on">건설</button>
@@ -126,7 +153,8 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
  <button id="close" class="d3" title="병사 가까이 보기 (V)">👁</button>
 </div>
 <div id="log"></div>
-<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v13 · 12/15</div>
+<div id="cmdbar" class="hide"></div>
+<div id="ver" style="position:fixed;z-index:500;left:50%;bottom:4px;transform:translateX(-50%);font-size:11px;color:#ffd24daa;pointer-events:none">미리보기 v14 · 12/15</div>
 <div id="warn"></div>
 <div id="hint"></div>
 
@@ -158,7 +186,7 @@ h4{margin:12px 0 2px;font-size:13px;color:var(--kh);font-weight:700}
    <input id="kkey" placeholder="카카오 JavaScript 키" autocomplete="off" spellcheck="false">
    <div class="btns"><button id="kSave">저장</button><button id="kDel">지우기</button></div>
   </details>
-  <p class="note" style="color:#ffd24d">버전: 미리보기 v13 · 12/15</p>
+  <p class="note" style="color:#ffd24d">버전: 미리보기 v14 · 12/15</p>
   <p class="note" id="sNote">지도: OpenStreetMap (카카오 키를 넣으면 카카오맵으로 전환)</p>
  </div>
 </div>
@@ -5565,14 +5593,14 @@ function tryPlace(p){
     const poly = realBldAt(p.x, p.y);
     if (poly && poly.ruin) return log('무너진 건물이라 쓸 수 없습니다. 다른 건물이나 도로·공터를 고르세요', 'w');
     if (navAt(p.x, p.y) === 2 && (NAV.blocks || []).some(b => Math.hypot(b.x - p.x, b.y - p.y) < b.r + 2)) return log('잔해로 막힌 길에는 지을 수 없습니다', 'w');
-    if (poly && (k === 'house' || k === 'store')){ if (claimBuilding(k, poly) && !G.keys.shift){ G.placing = null; $('#hint').style.display = 'none'; } render(); return; }
+    if (poly && (k === 'house' || k === 'store')){ if (claimBuilding(k, poly)) keepPlacing(k); render(); return; }
     if (poly || onRealBld(p.x, p.y, t.r)) return log('실제 건물 위에는 지을 수 없습니다. 도로나 공터를 고르세요' + (k === 'house' || k === 'store' ? '' : ' (숙소·창고는 건물을 눌러 고쳐 쓸 수 있어요)'), 'w');
   }
   if (G.blds.some(b => dist(b,p) < b.r + t.r + 1)) return log('다른 건물과 겹칩니다', 'w');
   if (!pay({mat:t.cost})) return log('자재가 부족합니다', 'w');
   addB(k, Math.round(p.x), Math.round(p.y), false);
   if (!G.roles.build) log('건설 담당 시민이 없어 공사가 진행되지 않습니다', 'w');
-  if (!G.keys.shift){ G.placing = null; $('#hint').style.display = 'none'; }
+  keepPlacing(k);
   render();
 }
 let ppmNow = 1;
@@ -5608,6 +5636,12 @@ function pick(p){
     if (hb && (!ub || hw < uw)) best = {kind:'bld', o:hb};
   }
   return best;
+}
+// 건설은 한 번 고르면 계속 놓을 수 있게 유지 (자재가 모자라면 자동 종료)
+function keepPlacing(k){
+  G.recent = [k, ...(G.recent || []).filter(x => x !== k)].slice(0, 4);
+  if (G.res.mat < BT[k].cost*((k === 'house' || k === 'store') ? .4 : 1)){ G.placing = null; $('#hint').style.display = 'none'; log(`자재가 모자라 ${BT[k].n} 연속 건설을 마칩니다`, 'w'); }
+  cmdSig = '';
 }
 function onMapClick(la, ln, right){
   if (!G || G.over) return;
@@ -5938,7 +5972,47 @@ function drawArrows(){
 }
 
 /* ===== UI ===== */
+/* 모바일: 접히는 패널 + 화면 명령 버튼 */
+const MOB = () => innerWidth <= 760;
+function syncPB(){ const pn = $('#panel'); if (!pn) return; document.documentElement.style.setProperty('--pb', (MOB() && !pn.classList.contains('hide') ? pn.offsetHeight : 0) + 'px'); }
+function panelMin(on){ $('#panel').classList.toggle('min', on); syncPB(); setTimeout(syncPB, 250); }
+if (window.ResizeObserver) new ResizeObserver(syncPB).observe(document.getElementById('panel'));
+addEventListener('resize', syncPB);
+let cmdSig = '';
+function onScreen(u){ const [x, y] = S(u.x, u.y); return x > 0 && y > 60 && x < innerWidth && y < innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pb')) || 0) - 50; }
+function cmdBar(){
+  const el = $('#cmdbar'); if (!el || !G) return;
+  const items = [];
+  [1,2,3].forEach(s => { const n = selUnits(s).length; if (n) items.push([String(s), `${s}분대`, n + '명']); });
+  if (G.cmd && G.cmd.hp > 0) items.push(['cmd', '지휘관', '']);
+  const eq = {tank:'전차', mlrs:'로켓', heli:'헬기', drone:'드론'};
+  for (const k in eq) if (selUnits(k).length) items.push([k, eq[k], '']);
+  if (typeof G.sel === 'string' && G.sel[0] === 'g') items.push([G.sel, '주둔', garB(G.sel) ? garCount(garB(G.sel)) + '명' : '']);
+  const act = G.placing || G.scoutPick || G.sel != null;
+  const rec = (G.recent || []).filter(k => BT[k]);
+  const tip = G.placing ? BT[G.placing].n + ' 놓는 중' : G.scoutPick ? '정찰 지점을 누르세요' : G.sel != null ? (typeof G.sel === 'string' && G.sel[0] === 'g' ? '땅을 눌러 방향' : '땅=이동 · 건물=주둔') : '';
+  const sig = items.map(i => i.join()).join('|') + '#' + G.sel + '#' + act + '#' + tip + '#' + !!G.follow + '#' + rec.join() + '#' + G.placing + '#' + Math.floor(G.res.mat/5);
+  if (sig === cmdSig) return; cmdSig = sig;
+  el.innerHTML = (act ? `<button class="x" data-cmd="x">✕ 취소${tip ? `<small>${tip}</small>` : ''}</button>` : '') +
+    rec.map(k => `<button data-cmd="b:${k}" class="${G.placing === k ? 'on' : ''}"${G.res.mat < BT[k].cost*((k === 'house' || k === 'store') ? .4 : 1) ? ' disabled' : ''}>🔨${BT[k].n}<small>자재 ${BT[k].cost}</small></button>`).join('') +
+    items.map(([k, n, sub]) => `<button data-cmd="${k}" class="${String(G.sel) === k ? 'on' : ''}">${n}${sub ? `<small>${sub}</small>` : ''}</button>`).join('') +
+    (G.sel != null && G.sel !== 'drone' ? `<button data-cmd="f" class="${G.follow ? 'on' : ''}">따라가기</button>` : '') +
+    (D3 ? `<button data-cmd="v">가까이</button>` : '');
+}
+document.getElementById('cmdbar').addEventListener('click', e => {
+  const b = e.target.closest('[data-cmd]'); if (!b || !G) return; const k = b.dataset.cmd;
+  if (k === 'x'){ G.scoutPick = false; G.placing = null; G.sel = null; G.focus = null; $('#hint').style.display = 'none'; }
+  else if (k === 'f') G.follow = !G.follow;
+  else if (k.startsWith('b:')){ const t = k.slice(2); G.placing = G.placing === t ? null : t; G.sel = null; G.scoutPick = false; const h = $('#hint'); h.textContent = `${BT[t].n}: 도로나 공터를 누르세요 · 계속 놓을 수 있어요`; h.style.display = G.placing ? 'block' : 'none'; }
+  else if (k === 'v'){ closeUp(); return; }
+  else { const v = /^[123]$/.test(k) ? +k : k; G.sel = G.sel === v ? null : v; G.focus = null;
+    if (G.sel != null && !G.follow){ const u = selUnits(G.sel)[0]; if (u && !onScreen(u)){ const [la, ln] = MP.toLL(u.x, u.y); MP.center(la, ln, true); } } }
+  render();
+});
+document.getElementById('grab').addEventListener('click', () => panelMin(!$('#panel').classList.contains('min')));
+
 function hud(){
+  cmdBar();
   const day = G.mode === 'classic' ? Math.min(G.lastDay, WIN_DAY) : G.lastDay, h = (6 + (G.t % DAY_LEN)/DAY_LEN*24) % 24;
   $('#day').innerHTML = `${day}일차<small>${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')} · ${G.wx ? WX[G.wx.k].i + ' ' + WX[G.wx.k].n + ' · ' : ''}${G.mode === 'classic' ? `휴전까지 ${WIN_DAY-day+1}일` : `패권 ${held()}/${G.bases.length}`} · 명성 ${Math.floor(G.fame)} (${fameTier()})</small>`;
   const c = caps(), use = {water:G.pop, food:G.pop};
@@ -5954,6 +6028,7 @@ function render(){
   if (fo){ f.style.display = 'block'; f.innerHTML = focusHTML(fo); } else f.style.display = 'none';
   $('#body').innerHTML = ({build:tabBuild, people:tabPeople, army:tabArmy, diplo:tabDiplo})[G.tab]();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === G.tab));
+  cmdBar();
 }
 const btn = (act, txt, dis, cls) => `<button data-act="${act}"${dis ? ' disabled' : ''}${cls ? ` class="${cls}"` : ''}>${txt}</button>`;
 function focusHTML(fo){
@@ -5985,7 +6060,7 @@ function focusHTML(fo){
 }
 function tabBuild(){
   const q = G.blds.filter(b => !b.done);
-  return `${intelHTML()}<small class="note">건물을 고른 뒤 지도에서 위치를 누르세요. 점선 원이 우리 영역입니다. 전초기지를 영역 끝에 지으면 그 주변 90m가 새 영역이 되고, 굴복시킨 기지 주변 120m도 영역이 됩니다. Shift를 누른 채 배치하면 연속 건설. ESC나 우클릭으로 취소.</small>` +
+  return `${intelHTML()}<small class="note">건물을 고른 뒤 지도에서 위치를 누르세요. 점선 원이 우리 영역입니다. 전초기지를 영역 끝에 지으면 그 주변 90m가 새 영역이 되고, 굴복시킨 기지 주변 120m도 영역이 됩니다. 한 번 고르면 계속 놓을 수 있고, ✕ 취소·ESC·우클릭으로 끝냅니다.</small>` +
     Object.entries(BT).filter(([k]) => k !== 'hq').map(([k,t]) =>
       `<div class="row"><div class="t"><b>${t.n} <small style="display:inline">자재 ${t.cost}</small></b><small>${t.d}</small></div>${btn('place:'+k, G.placing===k ? '배치 중' : '배치', G.res.mat < t.cost, G.placing===k ? 'on' : '')}</div>`).join('') +
     (q.length ? `<h4>공사 중 (건설 담당 ${G.roles.build}명)</h4>` + q.map(b => `<div class="row"><div class="t">${BT[b.k].n}<div class="bar"><i style="width:${b.prog/BT[b.k].t*100}%"></i></div></div></div>`).join('') : '');
@@ -6049,12 +6124,13 @@ function tabDiplo(){
 $('#panel').addEventListener('pointerdown', () => hold = true);
 addEventListener('pointerup', () => { if (hold){ hold = false; setTimeout(render, 0); } });
 $('#panel').addEventListener('click', e => {
-  const tb = e.target.closest('[data-tab]'); if (tb){ G.tab = tb.dataset.tab; hold = false; render(); return; }
+  const tb = e.target.closest('[data-tab]'); if (tb){ const pn = $('#panel'); if (MOB()){ if (pn.classList.contains('min')) panelMin(false); else if (G.tab === tb.dataset.tab) panelMin(true); } G.tab = tb.dataset.tab; hold = false; render(); return; }
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const [a, p, q] = b.dataset.act.split(':');
   const base = () => G.bases.find(x => x.id === +p);
   hold = false;
-  if (a === 'place'){ G.placing = G.placing === p ? null : p; const h = $('#hint'); h.textContent = (p === 'house' || p === 'store') ? `${BT[p].n}: 근처 실제 건물을 누르면 고쳐 쓰고(자재 40%), 도로·공터를 누르면 새로 짓습니다 (ESC 취소)` : `${BT[p].n}: 도로나 공터를 누르세요. 실제 건물 위는 안 됩니다 (ESC 취소)`; h.style.display = G.placing ? 'block' : 'none'; }
+  if (MOB() && ['place','scout','sel','raid'].includes(a)) setTimeout(() => panelMin(true), 0);
+  if (a === 'place'){ G.placing = G.placing === p ? null : p; const h = $('#hint'); h.textContent = (p === 'house' || p === 'store') ? `${BT[p].n}: 근처 실제 건물을 누르면 고쳐 쓰고(자재 40%), 도로·공터를 누르면 새로 짓습니다 · 계속 놓을 수 있어요` : `${BT[p].n}: 도로나 공터를 누르세요. 실제 건물 위는 안 됩니다 · 계속 놓을 수 있어요`; h.style.display = G.placing ? 'block' : 'none'; }
   else if (a === 'role') setRole(p, +q);
   else if (a === 'send') sendParty(G.focus.o);
   else if (a === 'sendid') sendParty(G.sites.find(s => s.id === +p));
@@ -7435,7 +7511,7 @@ function overlay3D(){
 /* ===== 시작 ===== */
 function start(la, ln, note){
   $('#start').classList.add('hide');
-  ['#hud','#panel','#side'].forEach(s => $(s).classList.remove('hide'));
+  ['#hud','#panel','#side','#cmdbar'].forEach(s => $(s).classList.remove('hide')); if (MOB()) panelMin(true); syncPB();
   const go = c => { newGame(c ? c.la : la, c ? c.ln : ln, c || null); render(); if (c) log(`${c.name}에 본부를 세웠습니다. ${BASE_T[c.type].d0}`, 'g'); log(note || '전쟁 발발. 기지를 세우고 버티세요'); log('먼저 [시민] 탭에서 역할을 정하고, 주유소·마트에 채집조를 보내세요'); };
   const leaf2D = () => { if (typeof L === 'undefined'){ $('#map').textContent = '지도 라이브러리를 불러오지 못했습니다.'; return; } initLeaflet(la, ln); choose(la, ln, go); };
   if (window.maplibregl && window.THREE && webglOK()){
